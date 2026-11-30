@@ -270,10 +270,33 @@ def create_pending_analysis(db: Session, client_id: int, meal_id: int, user_id: 
     return analysis
 
 
-def fail_analysis(db: Session, analysis: MealAnalysis, message: str, error_code: str = "provider_error") -> MealAnalysis:
+def fail_analysis(
+    db: Session,
+    analysis: MealAnalysis,
+    message: str,
+    error_code: str = "provider_error",
+    user_id: int | None = None,
+    execution_time: float | None = None,
+    model_used: str | None = None,
+    retry_count: int | None = None,
+    http_status: int | None = None,
+    image_size: int | None = None,
+) -> MealAnalysis:
     analysis.status = "failed"
     analysis.error_message = message[:500]
     analysis.error_code = error_code[:50]
+    if user_id is not None:
+        analysis.user_id = user_id
+    if execution_time is not None:
+        analysis.execution_time = execution_time
+    if model_used is not None:
+        analysis.model_used = model_used
+    if retry_count is not None:
+        analysis.retry_count = retry_count
+    if http_status is not None:
+        analysis.http_status = http_status
+    if image_size is not None:
+        analysis.image_size = image_size
     db.commit()
     db.refresh(analysis)
     return analysis
@@ -287,6 +310,11 @@ def complete_analysis(
     items: list[MealAnalysisItemBase],
     user_id: int,
     provider: str = "manual",
+    execution_time: float | None = None,
+    model_used: str | None = None,
+    retry_count: int | None = None,
+    http_status: int | None = None,
+    image_size: int | None = None,
 ) -> MealAnalysis | None:
     analysis = get_meal_analysis(db, client_id, meal_id, analysis_id, user_id)
     if analysis is None:
@@ -297,6 +325,12 @@ def complete_analysis(
     analysis.provider = provider
     analysis.error_message = None
     analysis.error_code = None
+    analysis.user_id = user_id
+    analysis.execution_time = execution_time
+    analysis.model_used = model_used
+    analysis.retry_count = retry_count
+    analysis.http_status = http_status
+    analysis.image_size = image_size
     from datetime import datetime, timezone
     analysis.completed_at = datetime.now(timezone.utc)
     db.commit()

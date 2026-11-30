@@ -139,8 +139,14 @@ class MealAnalysisRead(BaseModel):
     error_code: Optional[str] = None
     created_at: datetime
     completed_at: Optional[datetime] = None
+    execution_time: Optional[float] = None  # segundos
+    model_used: Optional[str] = None
+    retry_count: Optional[int] = None
+    http_status: Optional[int] = None
+    image_size: Optional[int] = None  # bytes
+    user_id: Optional[int] = None
     items: list[MealAnalysisItemRead] = []
-    model_config = ConfigDict(from_attributes=True)
+    model_config = ConfigDict(from_attributes=True, protected_namespaces=())
 
 
 class MealRead(MealBase):

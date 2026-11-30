@@ -385,7 +385,7 @@ def run_meal_analysis(
     meal = crud.get_meal(db, client_id, meal_id, current_user.id)
     image = get_meal_image_bytes(meal, current_user.id) if meal else None
     if image is None:
-        crud.fail_analysis(db, analysis, "Meal image not found", error_code="image_required")
+        crud.fail_analysis(db, analysis, "Meal image not found", error_code="image_required", user_id=current_user.id)
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Meal image is required for analysis")
     if analysis.status == "completed" and analysis.items:
         return analysis
@@ -394,13 +394,26 @@ def run_meal_analysis(
         return crud.complete_analysis(
             db, client_id, meal_id, analysis_id, cached_items, current_user.id, provider="cached"
         )
+    provider = GoogleAIStudioProvider()
     try:
-        items = GoogleAIStudioProvider().analyze_meal(MealImage(data=image[0], mime_type=image[1]))
+        items = provider.analyze_meal(MealImage(data=image[0], mime_type=image[1]))
         return crud.complete_analysis(
-            db, client_id, meal_id, analysis_id, items, current_user.id, provider="google_ai_studio"
+            db, client_id, meal_id, analysis_id, items, current_user.id, provider="google_ai_studio",
+            execution_time=provider.execution_time,
+            model_used=provider.model_used,
+            retry_count=provider.retry_count,
+            http_status=provider.http_status,
+            image_size=provider.image_size,
         )
     except AnalysisProviderError as error:
-        failed = crud.fail_analysis(db, analysis, str(error), error_code=error.code)
+        failed = crud.fail_analysis(
+            db, analysis, str(error), error_code=error.code, user_id=current_user.id,
+            execution_time=provider.execution_time,
+            model_used=provider.model_used,
+            retry_count=provider.retry_count,
+            http_status=provider.http_status,
+            image_size=provider.image_size,
+        )
         raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=failed.error_message, headers={"X-Analysis-Error-Code": error.code}) from error
 
 
