@@ -228,3 +228,4 @@ backend/uploads/
 
 # Streamlit
 .streamlit/secrets.toml
+.env.production
