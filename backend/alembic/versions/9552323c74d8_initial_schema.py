@@ -5,6 +5,7 @@ Revises:
 Create Date: 2026-11-19
 
 """
+
 from typing import Sequence, Union
 
 from alembic import op
@@ -50,7 +51,10 @@ def upgrade() -> None:
         sa.Column("meal_date", sa.Date(), nullable=False),
         sa.Column("image_url", sa.String(length=500), nullable=True),
         sa.Column(
-            "created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False
+            "created_at",
+            sa.DateTime(timezone=True),
+            server_default=sa.func.now(),
+            nullable=False,
         ),
         sa.ForeignKeyConstraint(["client_id"], ["clients.id"]),
     )

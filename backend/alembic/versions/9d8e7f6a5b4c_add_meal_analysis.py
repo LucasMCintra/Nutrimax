@@ -4,6 +4,7 @@ Revision ID: 9d8e7f6a5b4c
 Revises: 8c7f1a2b3d4e
 
 """
+
 from typing import Sequence, Union
 
 from alembic import op
@@ -24,7 +25,12 @@ def upgrade() -> None:
         sa.Column("status", sa.String(length=20), nullable=False),
         sa.Column("provider", sa.String(length=40), nullable=False),
         sa.Column("error_message", sa.String(length=500), nullable=True),
-        sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
+        sa.Column(
+            "created_at",
+            sa.DateTime(timezone=True),
+            server_default=sa.func.now(),
+            nullable=False,
+        ),
         sa.Column("completed_at", sa.DateTime(timezone=True), nullable=True),
         sa.ForeignKeyConstraint(["meal_id"], ["meals.id"]),
     )

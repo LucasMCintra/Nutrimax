@@ -23,7 +23,10 @@ def readiness_check() -> dict[str, str]:
         with SessionLocal() as db:
             db.execute(text("SELECT 1"))
     except Exception as error:
-        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Database is not ready") from error
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Database is not ready",
+        ) from error
     return {"status": "ready", "environment": settings.environment}
 
 

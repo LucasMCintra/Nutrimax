@@ -14,24 +14,32 @@ def test_google_provider_sends_image_and_parses_structured_response() -> None:
         return httpx.Response(
             200,
             json={
-                "candidates": [{
-                    "content": {
-                        "parts": [{
-                            "text": json.dumps({
-                                "items": [{
-                                    "food_name": "Banana",
-                                    "quantity": 1,
-                                    "unit": "unidade",
-                                    "calories": 90,
-                                    "protein": 1,
-                                    "carbohydrates": 23,
-                                    "fat": 0,
-                                    "confidence": 0.91,
-                                }]
-                            })
-                        }]
+                "candidates": [
+                    {
+                        "content": {
+                            "parts": [
+                                {
+                                    "text": json.dumps(
+                                        {
+                                            "items": [
+                                                {
+                                                    "food_name": "Banana",
+                                                    "quantity": 1,
+                                                    "unit": "unidade",
+                                                    "calories": 90,
+                                                    "protein": 1,
+                                                    "carbohydrates": 23,
+                                                    "fat": 0,
+                                                    "confidence": 0.91,
+                                                }
+                                            ]
+                                        }
+                                    )
+                                }
+                            ]
+                        }
                     }
-                }]
+                ]
             },
         )
 
@@ -53,7 +61,9 @@ def test_google_provider_sends_image_and_parses_structured_response() -> None:
 
 
 def test_google_provider_rejects_missing_key() -> None:
-    provider = GoogleAIStudioProvider(api_key="", model="gemini-test", client=httpx.Client())
+    provider = GoogleAIStudioProvider(
+        api_key="", model="gemini-test", client=httpx.Client()
+    )
     with pytest.raises(AnalysisProviderError, match="not configured") as error:
         provider.analyze_meal(MealImage(data=b"image", mime_type="image/jpeg"))
     assert error.value.code == "provider_not_configured"
@@ -68,11 +78,17 @@ def test_google_provider_retries_temporary_failures() -> None:
             return httpx.Response(503, json={"error": {"status": "UNAVAILABLE"}})
         return httpx.Response(
             200,
-            json={"candidates": [{"content": {"parts": [{"text": json.dumps({"items": []})}]}}]},
+            json={
+                "candidates": [
+                    {"content": {"parts": [{"text": json.dumps({"items": []})}]}}
+                ]
+            },
         )
 
     client = httpx.Client(transport=httpx.MockTransport(handler))
-    provider = GoogleAIStudioProvider(api_key="test-key", client=client, max_retries=2, retry_backoff_seconds=0)
+    provider = GoogleAIStudioProvider(
+        api_key="test-key", client=client, max_retries=2, retry_backoff_seconds=0
+    )
     assert provider.analyze_meal(MealImage(data=b"image", mime_type="image/jpeg")) == []
     assert len(attempts) == 3
 

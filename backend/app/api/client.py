@@ -2,7 +2,15 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, File, HTTPException, Response, UploadFile, status
+from fastapi import (
+    APIRouter,
+    Depends,
+    File,
+    HTTPException,
+    Response,
+    UploadFile,
+    status,
+)
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
@@ -67,7 +75,9 @@ def get_meal_image_bytes(meal, user_id: int) -> tuple[bytes, str] | None:
 def require_client(client_id: int, user: User, db: Session):
     db_client = crud.get_client_by_id(db, client_id, user.id)
     if db_client is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Client not found")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Client not found"
+        )
     return db_client
 
 
@@ -123,11 +133,15 @@ def update_client(
 ) -> ClientRead:
     db_client = crud.update_client(db, client_id, payload, current_user.id)
     if db_client is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Client not found")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Client not found"
+        )
     return db_client
 
 
-@router.delete("/{client_id}", status_code=status.HTTP_204_NO_CONTENT, response_class=Response)
+@router.delete(
+    "/{client_id}", status_code=status.HTTP_204_NO_CONTENT, response_class=Response
+)
 def delete_client(
     client_id: int,
     db: Session = Depends(get_db),
@@ -135,17 +149,23 @@ def delete_client(
 ) -> Response:
     client = crud.get_client_by_id(db, client_id, current_user.id)
     if client is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Client not found")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Client not found"
+        )
     images_to_delete = [m.image_url for m in client.meals if m.image_url]
     if not crud.delete_client(db, client_id, current_user.id):
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Client not found")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Client not found"
+        )
     user_upload_dir = get_upload_dir() / str(current_user.id)
     for img_url in images_to_delete:
         delete_image_files(user_upload_dir, img_url)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
-@router.post("/{client_id}/goal", response_model=GoalRead, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/{client_id}/goal", response_model=GoalRead, status_code=status.HTTP_201_CREATED
+)
 def create_goal(
     client_id: int,
     payload: GoalCreate,
@@ -156,7 +176,9 @@ def create_goal(
     payload_data["client_id"] = client_id
     goal = crud.create_goal(db, GoalCreate(**payload_data), current_user.id)
     if goal is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Client not found")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Client not found"
+        )
     return goal
 
 
@@ -169,11 +191,15 @@ def update_goal(
 ):
     goal = crud.update_goal(db, client_id, payload.description, current_user.id)
     if goal is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Client not found")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Client not found"
+        )
     return goal
 
 
-@router.post("/{client_id}/diet", response_model=DietRead, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/{client_id}/diet", response_model=DietRead, status_code=status.HTTP_201_CREATED
+)
 def create_diet(
     client_id: int,
     payload: DietCreate,
@@ -184,7 +210,9 @@ def create_diet(
     payload_data["client_id"] = client_id
     diet = crud.create_diet(db, DietCreate(**payload_data), current_user.id)
     if diet is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Client not found")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Client not found"
+        )
     return diet
 
 
@@ -196,7 +224,9 @@ def get_diet(
 ):
     diet = crud.get_diet(db, client_id, current_user.id)
     if diet is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Diet not found")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Diet not found"
+        )
     return diet
 
 
@@ -209,18 +239,24 @@ def update_diet(
 ):
     diet = crud.update_diet(db, client_id, payload, current_user.id)
     if diet is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Diet not found")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Diet not found"
+        )
     return diet
 
 
-@router.delete("/{client_id}/diet", status_code=status.HTTP_204_NO_CONTENT, response_class=Response)
+@router.delete(
+    "/{client_id}/diet", status_code=status.HTTP_204_NO_CONTENT, response_class=Response
+)
 def delete_diet(
     client_id: int,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> Response:
     if not crud.delete_diet(db, client_id, current_user.id):
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Diet not found")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Diet not found"
+        )
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
@@ -237,7 +273,9 @@ def list_meals(
     return meals[skip : skip + limit]
 
 
-@router.post("/{client_id}/meal", response_model=MealRead, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/{client_id}/meal", response_model=MealRead, status_code=status.HTTP_201_CREATED
+)
 def create_meal(
     client_id: int,
     payload: MealCreate,
@@ -248,7 +286,9 @@ def create_meal(
     payload_data["client_id"] = client_id
     meal = crud.create_meal(db, MealCreate(**payload_data), current_user.id)
     if meal is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Client not found")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Client not found"
+        )
     return meal
 
 
@@ -262,12 +302,17 @@ def upload_meal_image(
 ):
     meal = crud.get_meal(db, client_id, meal_id, current_user.id)
     if meal is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Meal not found")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Meal not found"
+        )
 
     user_upload_dir = get_upload_dir() / str(current_user.id)
 
     # Check upload limit if this meal does not already have an image
-    if not meal.image_url and count_user_uploads(user_upload_dir) >= settings.max_uploads_per_user:
+    if (
+        not meal.image_url
+        and count_user_uploads(user_upload_dir) >= settings.max_uploads_per_user
+    ):
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
             detail=f"Upload limit of {settings.max_uploads_per_user} images reached for this user",
@@ -304,7 +349,9 @@ def get_meal_image(
 ):
     meal = crud.get_meal(db, client_id, meal_id, current_user.id)
     if meal is None or not meal.image_url:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Meal image not found")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Meal image not found"
+        )
 
     user_upload_dir = get_upload_dir() / str(current_user.id)
     if thumb or thumbnail:
@@ -315,7 +362,9 @@ def get_meal_image(
 
     image_path = resolve_image(user_upload_dir, meal.image_url)
     if image_path is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Meal image not found")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Meal image not found"
+        )
     return FileResponse(image_path)
 
 
@@ -326,7 +375,9 @@ def get_meal_thumbnail(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    return get_meal_image(client_id, meal_id, thumb=True, db=db, current_user=current_user)
+    return get_meal_image(
+        client_id, meal_id, thumb=True, db=db, current_user=current_user
+    )
 
 
 @router.put("/{client_id}/meal/{meal_id}", response_model=MealRead)
@@ -339,11 +390,15 @@ def update_meal(
 ):
     meal = crud.update_meal(db, client_id, meal_id, payload, current_user.id)
     if meal is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Meal not found")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Meal not found"
+        )
     return meal
 
 
-@router.get("/{client_id}/meal/{meal_id}/analysis", response_model=list[MealAnalysisRead])
+@router.get(
+    "/{client_id}/meal/{meal_id}/analysis", response_model=list[MealAnalysisRead]
+)
 def list_meal_analyses(
     client_id: int,
     meal_id: int,
@@ -352,11 +407,17 @@ def list_meal_analyses(
 ):
     analyses = crud.get_meal_analyses(db, client_id, meal_id, current_user.id)
     if analyses is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Meal not found")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Meal not found"
+        )
     return analyses
 
 
-@router.post("/{client_id}/meal/{meal_id}/analysis", response_model=MealAnalysisRead, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/{client_id}/meal/{meal_id}/analysis",
+    response_model=MealAnalysisRead,
+    status_code=status.HTTP_201_CREATED,
+)
 def create_meal_analysis(
     client_id: int,
     meal_id: int,
@@ -365,11 +426,16 @@ def create_meal_analysis(
 ):
     analysis = crud.create_pending_analysis(db, client_id, meal_id, current_user.id)
     if analysis is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Meal not found")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Meal not found"
+        )
     return analysis
 
 
-@router.post("/{client_id}/meal/{meal_id}/analysis/{analysis_id}/run", response_model=MealAnalysisRead)
+@router.post(
+    "/{client_id}/meal/{meal_id}/analysis/{analysis_id}/run",
+    response_model=MealAnalysisRead,
+)
 def run_meal_analysis(
     client_id: int,
     meal_id: int,
@@ -377,28 +443,55 @@ def run_meal_analysis(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    analysis = crud.get_meal_analysis(db, client_id, meal_id, analysis_id, current_user.id)
+    analysis = crud.get_meal_analysis(
+        db, client_id, meal_id, analysis_id, current_user.id
+    )
     if analysis is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Analysis not found")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Analysis not found"
+        )
     if analysis.status == "confirmed":
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Analysis is already confirmed")
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, detail="Analysis is already confirmed"
+        )
     meal = crud.get_meal(db, client_id, meal_id, current_user.id)
     image = get_meal_image_bytes(meal, current_user.id) if meal else None
     if image is None:
-        crud.fail_analysis(db, analysis, "Meal image not found", error_code="image_required", user_id=current_user.id)
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Meal image is required for analysis")
+        crud.fail_analysis(
+            db,
+            analysis,
+            "Meal image not found",
+            error_code="image_required",
+            user_id=current_user.id,
+        )
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Meal image is required for analysis",
+        )
     if analysis.status == "completed" and analysis.items:
         return analysis
     cached_items = crud.get_cached_analysis_items(db, meal)
     if cached_items:
         return crud.complete_analysis(
-            db, client_id, meal_id, analysis_id, cached_items, current_user.id, provider="cached"
+            db,
+            client_id,
+            meal_id,
+            analysis_id,
+            cached_items,
+            current_user.id,
+            provider="cached",
         )
     provider = GoogleAIStudioProvider()
     try:
         items = provider.analyze_meal(MealImage(data=image[0], mime_type=image[1]))
         return crud.complete_analysis(
-            db, client_id, meal_id, analysis_id, items, current_user.id, provider="google_ai_studio",
+            db,
+            client_id,
+            meal_id,
+            analysis_id,
+            items,
+            current_user.id,
+            provider="google_ai_studio",
             execution_time=provider.execution_time,
             model_used=provider.model_used,
             retry_count=provider.retry_count,
@@ -407,17 +500,28 @@ def run_meal_analysis(
         )
     except AnalysisProviderError as error:
         failed = crud.fail_analysis(
-            db, analysis, str(error), error_code=error.code, user_id=current_user.id,
+            db,
+            analysis,
+            str(error),
+            error_code=error.code,
+            user_id=current_user.id,
             execution_time=provider.execution_time,
             model_used=provider.model_used,
             retry_count=provider.retry_count,
             http_status=provider.http_status,
             image_size=provider.image_size,
         )
-        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=failed.error_message, headers={"X-Analysis-Error-Code": error.code}) from error
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=failed.error_message,
+            headers={"X-Analysis-Error-Code": error.code},
+        ) from error
 
 
-@router.put("/{client_id}/meal/{meal_id}/analysis/{analysis_id}", response_model=MealAnalysisRead)
+@router.put(
+    "/{client_id}/meal/{meal_id}/analysis/{analysis_id}",
+    response_model=MealAnalysisRead,
+)
 def complete_meal_analysis(
     client_id: int,
     meal_id: int,
@@ -426,13 +530,20 @@ def complete_meal_analysis(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    analysis = crud.complete_analysis(db, client_id, meal_id, analysis_id, payload, current_user.id)
+    analysis = crud.complete_analysis(
+        db, client_id, meal_id, analysis_id, payload, current_user.id
+    )
     if analysis is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Analysis not found")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Analysis not found"
+        )
     return analysis
 
 
-@router.post("/{client_id}/meal/{meal_id}/analysis/{analysis_id}/confirm", response_model=MealRead)
+@router.post(
+    "/{client_id}/meal/{meal_id}/analysis/{analysis_id}/confirm",
+    response_model=MealRead,
+)
 def confirm_meal_analysis(
     client_id: int,
     meal_id: int,
@@ -441,14 +552,25 @@ def confirm_meal_analysis(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    analysis = crud.get_meal_analysis(db, client_id, meal_id, analysis_id, current_user.id)
+    analysis = crud.get_meal_analysis(
+        db, client_id, meal_id, analysis_id, current_user.id
+    )
     if analysis is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Analysis not found")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Analysis not found"
+        )
     if analysis.status == "confirmed":
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Analysis is already confirmed")
-    meal = crud.confirm_analysis(db, client_id, meal_id, analysis_id, payload.item_ids, current_user.id)
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, detail="Analysis is already confirmed"
+        )
+    meal = crud.confirm_analysis(
+        db, client_id, meal_id, analysis_id, payload.item_ids, current_user.id
+    )
     if meal is None:
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Only a completed analysis can be confirmed")
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Only a completed analysis can be confirmed",
+        )
     return meal
 
 
@@ -461,11 +583,17 @@ def list_meal_items(
 ):
     items = crud.get_meal_items(db, client_id, meal_id, current_user.id)
     if items is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Meal not found")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Meal not found"
+        )
     return items
 
 
-@router.post("/{client_id}/meal/{meal_id}/items", response_model=MealItemRead, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/{client_id}/meal/{meal_id}/items",
+    response_model=MealItemRead,
+    status_code=status.HTTP_201_CREATED,
+)
 def create_meal_item(
     client_id: int,
     meal_id: int,
@@ -475,7 +603,9 @@ def create_meal_item(
 ):
     item = crud.create_meal_item(db, client_id, meal_id, payload, current_user.id)
     if item is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Meal not found")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Meal not found"
+        )
     return item
 
 
@@ -488,13 +618,21 @@ def update_meal_item(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    item = crud.update_meal_item(db, client_id, meal_id, item_id, payload, current_user.id)
+    item = crud.update_meal_item(
+        db, client_id, meal_id, item_id, payload, current_user.id
+    )
     if item is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Meal item not found")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Meal item not found"
+        )
     return item
 
 
-@router.delete("/{client_id}/meal/{meal_id}/items/{item_id}", status_code=status.HTTP_204_NO_CONTENT, response_class=Response)
+@router.delete(
+    "/{client_id}/meal/{meal_id}/items/{item_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    response_class=Response,
+)
 def delete_meal_item(
     client_id: int,
     meal_id: int,
@@ -503,11 +641,17 @@ def delete_meal_item(
     current_user: User = Depends(get_current_user),
 ) -> Response:
     if not crud.delete_meal_item(db, client_id, meal_id, item_id, current_user.id):
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Meal item not found")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Meal item not found"
+        )
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
-@router.delete("/{client_id}/meal/{meal_id}", status_code=status.HTTP_204_NO_CONTENT, response_class=Response)
+@router.delete(
+    "/{client_id}/meal/{meal_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    response_class=Response,
+)
 def delete_meal(
     client_id: int,
     meal_id: int,
@@ -516,10 +660,14 @@ def delete_meal(
 ) -> Response:
     meal = crud.get_meal(db, client_id, meal_id, current_user.id)
     if meal is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Meal not found")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Meal not found"
+        )
     image_to_delete = meal.image_url
     if not crud.delete_meal(db, client_id, meal_id, current_user.id):
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Meal not found")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Meal not found"
+        )
     if image_to_delete:
         delete_image_files(get_upload_dir() / str(current_user.id), image_to_delete)
     return Response(status_code=status.HTTP_204_NO_CONTENT)

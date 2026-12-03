@@ -3,22 +3,47 @@ from __future__ import annotations
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import Client, Diet, Goal, Meal, MealAnalysis, MealAnalysisItem, MealItem, User
-from app.schemas import ClientCreate, ClientUpdate, DietCreate, DietUpdate, GoalCreate, MealAnalysisItemBase, MealCreate, MealItemCreate, MealUpdate
+from app.models import (
+    Client,
+    Diet,
+    Goal,
+    Meal,
+    MealAnalysis,
+    MealAnalysisItem,
+    MealItem,
+    User,
+)
+from app.schemas import (
+    ClientCreate,
+    ClientUpdate,
+    DietCreate,
+    DietUpdate,
+    GoalCreate,
+    MealAnalysisItemBase,
+    MealCreate,
+    MealItemCreate,
+    MealUpdate,
+)
 
 
-def get_client(db: Session, client_id: int, user_id: int | None = None) -> Client | None:
+def get_client(
+    db: Session, client_id: int, user_id: int | None = None
+) -> Client | None:
     query = select(Client).where(Client.id == client_id)
     if user_id is not None:
         query = query.where(Client.user_id == user_id)
     return db.execute(query).scalar_one_or_none()
 
 
-def get_client_by_id(db: Session, client_id: int, user_id: int | None = None) -> Client | None:
+def get_client_by_id(
+    db: Session, client_id: int, user_id: int | None = None
+) -> Client | None:
     return get_client(db, client_id, user_id)
 
 
-def get_clients(db: Session, user_id: int, skip: int = 0, limit: int = 100) -> list[Client]:
+def get_clients(
+    db: Session, user_id: int, skip: int = 0, limit: int = 100
+) -> list[Client]:
     return (
         db.execute(
             select(Client).where(Client.user_id == user_id).offset(skip).limit(limit)
@@ -70,7 +95,9 @@ def create_goal(db: Session, goal: GoalCreate, user_id: int) -> Goal | None:
     return db_goal
 
 
-def update_goal(db: Session, client_id: int, description: str, user_id: int) -> Goal | None:
+def update_goal(
+    db: Session, client_id: int, description: str, user_id: int
+) -> Goal | None:
     db_client = get_client(db, client_id, user_id)
     if db_client is None:
         return None
@@ -103,7 +130,9 @@ def get_diet(db: Session, client_id: int, user_id: int) -> Diet | None:
     ).scalar_one_or_none()
 
 
-def update_diet(db: Session, client_id: int, diet: DietUpdate, user_id: int) -> Diet | None:
+def update_diet(
+    db: Session, client_id: int, diet: DietUpdate, user_id: int
+) -> Diet | None:
     db_diet = get_diet(db, client_id, user_id)
     if db_diet is None:
         return None
@@ -174,7 +203,9 @@ def recalculate_meal_totals(db: Session, meal: Meal) -> Meal:
     return meal
 
 
-def get_meal_item(db: Session, client_id: int, meal_id: int, item_id: int, user_id: int) -> MealItem | None:
+def get_meal_item(
+    db: Session, client_id: int, meal_id: int, item_id: int, user_id: int
+) -> MealItem | None:
     return db.execute(
         select(MealItem)
         .join(Meal)
@@ -188,7 +219,9 @@ def get_meal_item(db: Session, client_id: int, meal_id: int, item_id: int, user_
     ).scalar_one_or_none()
 
 
-def create_meal_item(db: Session, client_id: int, meal_id: int, item: MealItemCreate, user_id: int) -> MealItem | None:
+def create_meal_item(
+    db: Session, client_id: int, meal_id: int, item: MealItemCreate, user_id: int
+) -> MealItem | None:
     db_meal = get_meal(db, client_id, meal_id, user_id)
     if db_meal is None:
         return None
@@ -201,7 +234,14 @@ def create_meal_item(db: Session, client_id: int, meal_id: int, item: MealItemCr
     return db_item
 
 
-def update_meal_item(db: Session, client_id: int, meal_id: int, item_id: int, item: MealItemCreate, user_id: int) -> MealItem | None:
+def update_meal_item(
+    db: Session,
+    client_id: int,
+    meal_id: int,
+    item_id: int,
+    item: MealItemCreate,
+    user_id: int,
+) -> MealItem | None:
     db_item = get_meal_item(db, client_id, meal_id, item_id, user_id)
     if db_item is None:
         return None
@@ -213,7 +253,9 @@ def update_meal_item(db: Session, client_id: int, meal_id: int, item_id: int, it
     return db_item
 
 
-def delete_meal_item(db: Session, client_id: int, meal_id: int, item_id: int, user_id: int) -> bool:
+def delete_meal_item(
+    db: Session, client_id: int, meal_id: int, item_id: int, user_id: int
+) -> bool:
     db_item = get_meal_item(db, client_id, meal_id, item_id, user_id)
     if db_item is None:
         return False
@@ -225,14 +267,18 @@ def delete_meal_item(db: Session, client_id: int, meal_id: int, item_id: int, us
     return True
 
 
-def get_meal_analyses(db: Session, client_id: int, meal_id: int, user_id: int) -> list[MealAnalysis] | None:
+def get_meal_analyses(
+    db: Session, client_id: int, meal_id: int, user_id: int
+) -> list[MealAnalysis] | None:
     db_meal = get_meal(db, client_id, meal_id, user_id)
     if db_meal is None:
         return None
     return list(db_meal.analyses)
 
 
-def get_meal_analysis(db: Session, client_id: int, meal_id: int, analysis_id: int, user_id: int) -> MealAnalysis | None:
+def get_meal_analysis(
+    db: Session, client_id: int, meal_id: int, analysis_id: int, user_id: int
+) -> MealAnalysis | None:
     return db.execute(
         select(MealAnalysis)
         .join(Meal)
@@ -246,21 +292,27 @@ def get_meal_analysis(db: Session, client_id: int, meal_id: int, analysis_id: in
     ).scalar_one_or_none()
 
 
-def create_pending_analysis(db: Session, client_id: int, meal_id: int, user_id: int) -> MealAnalysis | None:
+def create_pending_analysis(
+    db: Session, client_id: int, meal_id: int, user_id: int
+) -> MealAnalysis | None:
     if get_meal(db, client_id, meal_id, user_id) is None:
         return None
-    existing = db.execute(
-        select(MealAnalysis)
-        .join(Meal)
-        .join(Client)
-        .where(
-            MealAnalysis.meal_id == meal_id,
-            MealAnalysis.status == "pending",
-            Meal.client_id == client_id,
-            Client.user_id == user_id,
+    existing = (
+        db.execute(
+            select(MealAnalysis)
+            .join(Meal)
+            .join(Client)
+            .where(
+                MealAnalysis.meal_id == meal_id,
+                MealAnalysis.status == "pending",
+                Meal.client_id == client_id,
+                Client.user_id == user_id,
+            )
+            .order_by(MealAnalysis.created_at.desc())
         )
-        .order_by(MealAnalysis.created_at.desc())
-    ).scalars().first()
+        .scalars()
+        .first()
+    )
     if existing is not None:
         return existing
     analysis = MealAnalysis(meal_id=meal_id, status="pending", provider="manual")
@@ -332,13 +384,21 @@ def complete_analysis(
     analysis.http_status = http_status
     analysis.image_size = image_size
     from datetime import datetime, timezone
+
     analysis.completed_at = datetime.now(timezone.utc)
     db.commit()
     db.refresh(analysis)
     return analysis
 
 
-def confirm_analysis(db: Session, client_id: int, meal_id: int, analysis_id: int, item_ids: list[int], user_id: int) -> Meal | None:
+def confirm_analysis(
+    db: Session,
+    client_id: int,
+    meal_id: int,
+    analysis_id: int,
+    item_ids: list[int],
+    user_id: int,
+) -> Meal | None:
     analysis = get_meal_analysis(db, client_id, meal_id, analysis_id, user_id)
     if analysis is None or analysis.status != "completed":
         return None
@@ -364,7 +424,9 @@ def confirm_analysis(db: Session, client_id: int, meal_id: int, analysis_id: int
     return meal
 
 
-def get_cached_analysis_items(db: Session, meal: Meal) -> list[MealAnalysisItemBase] | None:
+def get_cached_analysis_items(
+    db: Session, meal: Meal
+) -> list[MealAnalysisItemBase] | None:
     if not meal.analyses:
         return None
     for a in meal.analyses:
@@ -378,15 +440,18 @@ def get_cached_analysis_items(db: Session, meal: Meal) -> list[MealAnalysisItemB
                     protein=float(item.protein),
                     carbohydrates=float(item.carbohydrates),
                     fat=float(item.fat),
-                    confidence=float(item.confidence) if item.confidence is not None else None,
+                    confidence=float(item.confidence)
+                    if item.confidence is not None
+                    else None,
                 )
                 for item in a.items
             ]
     return None
 
 
-
-def get_meal_items(db: Session, client_id: int, meal_id: int, user_id: int) -> list[MealItem] | None:
+def get_meal_items(
+    db: Session, client_id: int, meal_id: int, user_id: int
+) -> list[MealItem] | None:
     db_meal = get_meal(db, client_id, meal_id, user_id)
     if db_meal is None:
         return None

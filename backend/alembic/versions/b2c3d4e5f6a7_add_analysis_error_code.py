@@ -4,6 +4,7 @@ Revision ID: b2c3d4e5f6a7
 Revises: 9d8e7f6a5b4c
 
 """
+
 from typing import Sequence, Union
 
 from alembic import op
@@ -17,7 +18,9 @@ depends_on: Union[str, Sequence[str], None] = None
 
 
 def upgrade() -> None:
-    op.add_column("meal_analyses", sa.Column("error_code", sa.String(length=50), nullable=True))
+    op.add_column(
+        "meal_analyses", sa.Column("error_code", sa.String(length=50), nullable=True)
+    )
 
 
 def downgrade() -> None:
