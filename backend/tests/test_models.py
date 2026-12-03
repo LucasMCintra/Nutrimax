@@ -1,11 +1,10 @@
 from datetime import date
 from decimal import Decimal
 
-from sqlalchemy import create_engine
-from sqlalchemy.orm import Session
-
 from app.db import Base
 from app.models import Client, Goal, Meal
+from sqlalchemy import create_engine
+from sqlalchemy.orm import Session
 
 
 def test_models_can_be_persisted_in_sqlite() -> None:

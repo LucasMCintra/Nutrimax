@@ -1,16 +1,16 @@
 from __future__ import annotations
 
 from datetime import date, datetime
-from typing import Literal, Optional
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
 
 class ClientBase(BaseModel):
     name: str = Field(..., max_length=120)
-    weight: Optional[float] = Field(default=None, gt=0)
-    height: Optional[float] = Field(default=None, gt=0)
-    age: Optional[int] = Field(default=None, gt=0)
+    weight: float | None = Field(default=None, gt=0)
+    height: float | None = Field(default=None, gt=0)
+    age: int | None = Field(default=None, gt=0)
 
 
 class ClientCreate(ClientBase):
@@ -18,10 +18,10 @@ class ClientCreate(ClientBase):
 
 
 class ClientUpdate(BaseModel):
-    name: Optional[str] = Field(default=None, max_length=120)
-    weight: Optional[float] = Field(default=None, gt=0)
-    height: Optional[float] = Field(default=None, gt=0)
-    age: Optional[int] = Field(default=None, gt=0)
+    name: str | None = Field(default=None, max_length=120)
+    weight: float | None = Field(default=None, gt=0)
+    height: float | None = Field(default=None, gt=0)
+    age: int | None = Field(default=None, gt=0)
 
 
 class ClientRead(ClientBase):
@@ -34,7 +34,7 @@ class GoalBase(BaseModel):
 
 
 class GoalCreate(GoalBase):
-    client_id: Optional[int] = None
+    client_id: int | None = None
 
 
 class GoalUpdate(GoalBase):
@@ -52,7 +52,7 @@ class DietBase(BaseModel):
 
 
 class DietCreate(DietBase):
-    client_id: Optional[int] = None
+    client_id: int | None = None
 
 
 class DietUpdate(DietBase):
@@ -84,8 +84,8 @@ class NutritionTargetRead(NutritionTargetBase):
 
 class MealBase(BaseModel):
     meal_date: date
-    image_url: Optional[str] = Field(default=None, max_length=500)
-    image_hash: Optional[str] = Field(default=None, max_length=64)
+    image_url: str | None = Field(default=None, max_length=500)
+    image_hash: str | None = Field(default=None, max_length=64)
     calories: float = Field(default=0, ge=0)
     protein: float = Field(default=0, ge=0)
     carbohydrates: float = Field(default=0, ge=0)
@@ -93,7 +93,7 @@ class MealBase(BaseModel):
 
 
 class MealCreate(MealBase):
-    client_id: Optional[int] = None
+    client_id: int | None = None
 
 
 class MealUpdate(MealBase):
@@ -121,7 +121,7 @@ class MealItemRead(MealItemBase):
 
 
 class MealAnalysisItemBase(MealItemBase):
-    confidence: Optional[float] = Field(default=None, ge=0, le=1)
+    confidence: float | None = Field(default=None, ge=0, le=1)
 
 
 class MealAnalysisItemRead(MealAnalysisItemBase):
@@ -135,16 +135,16 @@ class MealAnalysisRead(BaseModel):
     meal_id: int
     status: Literal["pending", "completed", "failed", "confirmed"]
     provider: str
-    error_message: Optional[str] = None
-    error_code: Optional[str] = None
+    error_message: str | None = None
+    error_code: str | None = None
     created_at: datetime
-    completed_at: Optional[datetime] = None
-    execution_time: Optional[float] = None  # segundos
-    model_used: Optional[str] = None
-    retry_count: Optional[int] = None
-    http_status: Optional[int] = None
-    image_size: Optional[int] = None  # bytes
-    user_id: Optional[int] = None
+    completed_at: datetime | None = None
+    execution_time: float | None = None  # segundos
+    model_used: str | None = None
+    retry_count: int | None = None
+    http_status: int | None = None
+    image_size: int | None = None  # bytes
+    user_id: int | None = None
     items: list[MealAnalysisItemRead] = []
     model_config = ConfigDict(from_attributes=True, protected_namespaces=())
 
@@ -162,9 +162,9 @@ class MealAnalysisConfirm(BaseModel):
 
 
 class ClientWithRelations(ClientRead):
-    goal: Optional[GoalRead] = None
-    diet: Optional[DietRead] = None
-    nutrition_target: Optional[NutritionTargetRead] = None
+    goal: GoalRead | None = None
+    diet: DietRead | None = None
+    nutrition_target: NutritionTargetRead | None = None
     meals: list[MealRead] = []
 
 
@@ -179,5 +179,5 @@ class ProgressPoint(BaseModel):
 class ProgressResponse(BaseModel):
     start_date: date
     end_date: date
-    target: Optional[NutritionTargetRead] = None
+    target: NutritionTargetRead | None = None
     points: list[ProgressPoint]

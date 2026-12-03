@@ -2,7 +2,6 @@ import json
 
 import httpx
 import pytest
-
 from app.ai_provider import AnalysisProviderError, GoogleAIStudioProvider, MealImage
 
 

@@ -3,13 +3,12 @@ from __future__ import annotations
 import hashlib
 import io
 from pathlib import Path
-from typing import Optional
 from uuid import uuid4
 
+from fastapi import HTTPException, UploadFile, status
 from PIL import Image, ImageOps, UnidentifiedImageError
 
 from app.core.config import settings
-from fastapi import HTTPException, UploadFile, status
 
 ALLOWED_IMAGE_TYPES = {
     "image/jpeg": ".jpg",
@@ -75,7 +74,7 @@ def delete_image_files(upload_dir: Path, filename: str) -> None:
 
 
 def validate_image_content(
-    content: bytes, declared_content_type: Optional[str] = None
+    content: bytes, declared_content_type: str | None = None
 ) -> tuple[str, str]:
     if not content:
         raise HTTPException(
@@ -139,8 +138,8 @@ def validate_image(upload: UploadFile) -> str:
 def save_image(
     upload: UploadFile,
     upload_dir: Path,
-    max_dimension: Optional[int] = None,
-    thumbnail_dimension: Optional[int] = None,
+    max_dimension: int | None = None,
+    thumbnail_dimension: int | None = None,
 ) -> SavedImage:
     target_dir = ensure_upload_dir(upload_dir)
     chunks = []

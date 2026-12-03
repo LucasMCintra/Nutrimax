@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Annotated
 
 from fastapi import (
     APIRouter,
@@ -17,16 +18,9 @@ from sqlalchemy.orm import Session
 from app import crud
 from app.ai_provider import AnalysisProviderError, GoogleAIStudioProvider, MealImage
 from app.api.auth import get_current_user
-from app.db import get_db
 from app.core.config import settings
+from app.db import get_db
 from app.models import User
-from app.storage import (
-    count_user_uploads,
-    delete_image_files,
-    get_thumbnail_filename,
-    resolve_image,
-    save_image,
-)
 from app.schemas import (
     ClientCreate,
     ClientRead,
@@ -46,6 +40,13 @@ from app.schemas import (
     MealItemRead,
     MealRead,
     MealUpdate,
+)
+from app.storage import (
+    count_user_uploads,
+    delete_image_files,
+    get_thumbnail_filename,
+    resolve_image,
+    save_image,
 )
 
 router = APIRouter(prefix="/clients", tags=["Clients"])
@@ -84,8 +85,8 @@ def require_client(client_id: int, user: User, db: Session):
 @router.post("", response_model=ClientRead, status_code=status.HTTP_201_CREATED)
 def create_client(
     payload: ClientCreate,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_user)],
 ) -> ClientRead:
     client = crud.create_client(db, payload, current_user)
     if client is None:
@@ -98,10 +99,10 @@ def create_client(
 
 @router.get("", response_model=list[ClientRead])
 def list_clients(
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_user)],
     skip: int = 0,
     limit: int = 100,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
 ) -> list[ClientRead]:
     return crud.get_clients(db, user_id=current_user.id, skip=skip, limit=limit)
 
@@ -109,8 +110,8 @@ def list_clients(
 @router.get("/{client_id}", response_model=ClientRead)
 def get_client(
     client_id: int,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_user)],
 ) -> ClientRead:
     return require_client(client_id, current_user, db)
 
@@ -118,8 +119,8 @@ def get_client(
 @router.get("/{client_id}/full", response_model=ClientWithRelations)
 def get_client_full(
     client_id: int,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_user)],
 ) -> ClientWithRelations:
     return require_client(client_id, current_user, db)
 
@@ -128,8 +129,8 @@ def get_client_full(
 def update_client(
     client_id: int,
     payload: ClientUpdate,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_user)],
 ) -> ClientRead:
     db_client = crud.update_client(db, client_id, payload, current_user.id)
     if db_client is None:
@@ -144,8 +145,8 @@ def update_client(
 )
 def delete_client(
     client_id: int,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_user)],
 ) -> Response:
     client = crud.get_client_by_id(db, client_id, current_user.id)
     if client is None:
@@ -169,8 +170,8 @@ def delete_client(
 def create_goal(
     client_id: int,
     payload: GoalCreate,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_user)],
 ):
     payload_data = payload.model_dump()
     payload_data["client_id"] = client_id
@@ -186,8 +187,8 @@ def create_goal(
 def update_goal(
     client_id: int,
     payload: GoalUpdate,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_user)],
 ):
     goal = crud.update_goal(db, client_id, payload.description, current_user.id)
     if goal is None:
@@ -203,8 +204,8 @@ def update_goal(
 def create_diet(
     client_id: int,
     payload: DietCreate,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_user)],
 ):
     payload_data = payload.model_dump()
     payload_data["client_id"] = client_id
@@ -219,8 +220,8 @@ def create_diet(
 @router.get("/{client_id}/diet", response_model=DietRead)
 def get_diet(
     client_id: int,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_user)],
 ):
     diet = crud.get_diet(db, client_id, current_user.id)
     if diet is None:
@@ -234,8 +235,8 @@ def get_diet(
 def update_diet(
     client_id: int,
     payload: DietUpdate,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_user)],
 ):
     diet = crud.update_diet(db, client_id, payload, current_user.id)
     if diet is None:
@@ -250,8 +251,8 @@ def update_diet(
 )
 def delete_diet(
     client_id: int,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_user)],
 ) -> Response:
     if not crud.delete_diet(db, client_id, current_user.id):
         raise HTTPException(
@@ -263,10 +264,10 @@ def delete_diet(
 @router.get("/{client_id}/meals", response_model=list[MealRead])
 def list_meals(
     client_id: int,
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_user)],
     skip: int = 0,
     limit: int = 100,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
 ) -> list[MealRead]:
     require_client(client_id, current_user, db)
     meals = crud.get_meals_by_client(db, client_id, current_user.id)
@@ -279,8 +280,8 @@ def list_meals(
 def create_meal(
     client_id: int,
     payload: MealCreate,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_user)],
 ):
     payload_data = payload.model_dump()
     payload_data["client_id"] = client_id
@@ -296,9 +297,9 @@ def create_meal(
 def upload_meal_image(
     client_id: int,
     meal_id: int,
-    image: UploadFile = File(...),
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    image: Annotated[UploadFile, File(...)],
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_user)],
 ):
     meal = crud.get_meal(db, client_id, meal_id, current_user.id)
     if meal is None:
@@ -342,10 +343,10 @@ def upload_meal_image(
 def get_meal_image(
     client_id: int,
     meal_id: int,
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_user)],
     thumb: bool = False,
     thumbnail: bool = False,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
 ):
     meal = crud.get_meal(db, client_id, meal_id, current_user.id)
     if meal is None or not meal.image_url:
@@ -372,8 +373,8 @@ def get_meal_image(
 def get_meal_thumbnail(
     client_id: int,
     meal_id: int,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_user)],
 ):
     return get_meal_image(
         client_id, meal_id, thumb=True, db=db, current_user=current_user
@@ -385,8 +386,8 @@ def update_meal(
     client_id: int,
     meal_id: int,
     payload: MealUpdate,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_user)],
 ):
     meal = crud.update_meal(db, client_id, meal_id, payload, current_user.id)
     if meal is None:
@@ -402,8 +403,8 @@ def update_meal(
 def list_meal_analyses(
     client_id: int,
     meal_id: int,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_user)],
 ):
     analyses = crud.get_meal_analyses(db, client_id, meal_id, current_user.id)
     if analyses is None:
@@ -421,8 +422,8 @@ def list_meal_analyses(
 def create_meal_analysis(
     client_id: int,
     meal_id: int,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_user)],
 ):
     analysis = crud.create_pending_analysis(db, client_id, meal_id, current_user.id)
     if analysis is None:
@@ -440,8 +441,8 @@ def run_meal_analysis(
     client_id: int,
     meal_id: int,
     analysis_id: int,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_user)],
 ):
     analysis = crud.get_meal_analysis(
         db, client_id, meal_id, analysis_id, current_user.id
@@ -527,8 +528,8 @@ def complete_meal_analysis(
     meal_id: int,
     analysis_id: int,
     payload: list[MealAnalysisItemBase],
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_user)],
 ):
     analysis = crud.complete_analysis(
         db, client_id, meal_id, analysis_id, payload, current_user.id
@@ -549,8 +550,8 @@ def confirm_meal_analysis(
     meal_id: int,
     analysis_id: int,
     payload: MealAnalysisConfirm,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_user)],
 ):
     analysis = crud.get_meal_analysis(
         db, client_id, meal_id, analysis_id, current_user.id
@@ -578,8 +579,8 @@ def confirm_meal_analysis(
 def list_meal_items(
     client_id: int,
     meal_id: int,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_user)],
 ):
     items = crud.get_meal_items(db, client_id, meal_id, current_user.id)
     if items is None:
@@ -598,8 +599,8 @@ def create_meal_item(
     client_id: int,
     meal_id: int,
     payload: MealItemCreate,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_user)],
 ):
     item = crud.create_meal_item(db, client_id, meal_id, payload, current_user.id)
     if item is None:
@@ -615,8 +616,8 @@ def update_meal_item(
     meal_id: int,
     item_id: int,
     payload: MealItemCreate,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_user)],
 ):
     item = crud.update_meal_item(
         db, client_id, meal_id, item_id, payload, current_user.id
@@ -637,8 +638,8 @@ def delete_meal_item(
     client_id: int,
     meal_id: int,
     item_id: int,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_user)],
 ) -> Response:
     if not crud.delete_meal_item(db, client_id, meal_id, item_id, current_user.id):
         raise HTTPException(
@@ -655,8 +656,8 @@ def delete_meal_item(
 def delete_meal(
     client_id: int,
     meal_id: int,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_user)],
 ) -> Response:
     meal = crud.get_meal(db, client_id, meal_id, current_user.id)
     if meal is None:

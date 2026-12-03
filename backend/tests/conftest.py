@@ -2,15 +2,14 @@ from collections.abc import Generator
 from pathlib import Path
 
 import pytest
-from sqlalchemy import create_engine
-from sqlalchemy.pool import StaticPool
-from sqlalchemy.orm import Session, sessionmaker
-from fastapi.testclient import TestClient
-
+from app.core.config import settings
 from app.db import Base, get_db
 from app.main import app
-from app.core.config import settings
 from app.models import Client, NutritionTarget, User  # noqa: F401  (ensure models register on metadata)
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.pool import StaticPool
 
 TEST_DATABASE_URL = "sqlite:///:memory:"
 
