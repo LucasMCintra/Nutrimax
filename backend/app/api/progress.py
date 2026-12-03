@@ -34,9 +34,13 @@ def get_progress(
             detail="The maximum progress range is 31 days",
         )
 
-    client = db.execute(select(Client).where(Client.user_id == current_user.id)).scalar_one_or_none()
+    client = db.execute(
+        select(Client).where(Client.user_id == current_user.id)
+    ).scalar_one_or_none()
     if client is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Client profile not found")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Client profile not found"
+        )
 
     target = db.execute(
         select(NutritionTarget).where(NutritionTarget.client_id == client.id)

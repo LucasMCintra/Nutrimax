@@ -23,7 +23,9 @@ def auth_headers(client) -> dict[str, str]:
 
 def test_create_and_get_client(client) -> None:
     headers = auth_headers(client)
-    response = client.post("/api/v1/clients", json={"name": "Pessoa Teste"}, headers=headers)
+    response = client.post(
+        "/api/v1/clients", json={"name": "Pessoa Teste"}, headers=headers
+    )
     assert response.status_code == 201
     created = response.json()
     assert created["name"] == "Pessoa Teste"
@@ -148,7 +150,9 @@ def test_manage_diet_for_client(client) -> None:
 
 def test_users_cannot_access_each_others_diets(client) -> None:
     owner_headers = auth_headers(client)
-    client.post("/api/v1/clients", json={"name": "Dieta privada"}, headers=owner_headers)
+    client.post(
+        "/api/v1/clients", json={"name": "Dieta privada"}, headers=owner_headers
+    )
     client.post(
         "/api/v1/clients/1/diet",
         json={"description": "Plano privado"},
@@ -164,14 +168,27 @@ def test_users_cannot_access_each_others_diets(client) -> None:
     ).json()["access_token"]
     other_headers = {"Authorization": f"Bearer {token}"}
 
-    assert client.get("/api/v1/clients/1/diet", headers=other_headers).status_code == 404
-    assert client.put(
-        "/api/v1/clients/1/diet",
-        json={"description": "Tentativa"},
-        headers=other_headers,
-    ).status_code == 404
-    assert client.delete("/api/v1/clients/1/diet", headers=other_headers).status_code == 404
-    assert client.get("/api/v1/clients/1/diet", headers=owner_headers).json()["description"] == "Plano privado"
+    assert (
+        client.get("/api/v1/clients/1/diet", headers=other_headers).status_code == 404
+    )
+    assert (
+        client.put(
+            "/api/v1/clients/1/diet",
+            json={"description": "Tentativa"},
+            headers=other_headers,
+        ).status_code
+        == 404
+    )
+    assert (
+        client.delete("/api/v1/clients/1/diet", headers=other_headers).status_code
+        == 404
+    )
+    assert (
+        client.get("/api/v1/clients/1/diet", headers=owner_headers).json()[
+            "description"
+        ]
+        == "Plano privado"
+    )
 
 
 def test_create_meal_for_client(client) -> None:
@@ -209,16 +226,18 @@ def test_run_meal_analysis_marks_provider_and_completed(client, monkeypatch) -> 
     monkeypatch.setattr(
         GoogleAIStudioProvider,
         "analyze_meal",
-        lambda self, image: [MealAnalysisItemBase(
-            food_name="Salada",
-            quantity=100,
-            unit="g",
-            calories=35,
-            protein=2,
-            carbohydrates=5,
-            fat=1,
-            confidence=0.88,
-        )],
+        lambda self, image: [
+            MealAnalysisItemBase(
+                food_name="Salada",
+                quantity=100,
+                unit="g",
+                calories=35,
+                protein=2,
+                carbohydrates=5,
+                fat=1,
+                confidence=0.88,
+            )
+        ],
     )
     response = client.post(
         f"/api/v1/clients/1/meal/{meal['id']}/analysis/{analysis['id']}/run",
@@ -244,13 +263,15 @@ def test_run_meal_analysis_marks_failed_without_image(client) -> None:
         headers=headers,
     )
     assert response.status_code == 422
-    response = client.get(f"/api/v1/clients/1/meals", headers=headers)
+    response = client.get("/api/v1/clients/1/meals", headers=headers)
     assert response.status_code == 200
 
 
 def test_meal_analysis_creation_is_idempotent_for_pending_status(client) -> None:
     headers = auth_headers(client)
-    client.post("/api/v1/clients", json={"name": "Análise idempotente"}, headers=headers)
+    client.post(
+        "/api/v1/clients", json={"name": "Análise idempotente"}, headers=headers
+    )
     meal = client.post(
         "/api/v1/clients/1/meal", json={"meal_date": "2026-01-01"}, headers=headers
     ).json()
@@ -276,11 +297,13 @@ def test_confirmed_analysis_cannot_run_or_confirm_again(client) -> None:
     item = {"food_name": "Arroz", "quantity": 100, "unit": "g", "calories": 130}
     client.put(
         f"/api/v1/clients/1/meal/{meal['id']}/analysis/{analysis['id']}",
-        json=[item], headers=headers,
+        json=[item],
+        headers=headers,
     )
     confirmed = client.post(
         f"/api/v1/clients/1/meal/{meal['id']}/analysis/{analysis['id']}/confirm",
-        json={"item_ids": []}, headers=headers,
+        json={"item_ids": []},
+        headers=headers,
     )
     assert confirmed.status_code == 200
 
@@ -291,7 +314,8 @@ def test_confirmed_analysis_cannot_run_or_confirm_again(client) -> None:
     assert response.status_code == 409
     response = client.post(
         f"/api/v1/clients/1/meal/{meal['id']}/analysis/{analysis['id']}/confirm",
-        json={"item_ids": []}, headers=headers,
+        json={"item_ids": []},
+        headers=headers,
     )
     assert response.status_code == 409
 
@@ -349,9 +373,13 @@ def test_meal_analysis_requires_confirmation_before_applying_items(client) -> No
 
 def test_users_cannot_access_each_others_meal_analysis(client) -> None:
     owner_headers = auth_headers(client)
-    client.post("/api/v1/clients", json={"name": "Análise privada"}, headers=owner_headers)
+    client.post(
+        "/api/v1/clients", json={"name": "Análise privada"}, headers=owner_headers
+    )
     meal = client.post(
-        "/api/v1/clients/1/meal", json={"meal_date": "2026-01-01"}, headers=owner_headers
+        "/api/v1/clients/1/meal",
+        json={"meal_date": "2026-01-01"},
+        headers=owner_headers,
     ).json()
     analysis = client.post(
         f"/api/v1/clients/1/meal/{meal['id']}/analysis", headers=owner_headers
@@ -362,7 +390,10 @@ def test_users_cannot_access_each_others_meal_analysis(client) -> None:
     )
     token = client.post(
         "/api/v1/auth/login",
-        data={"username": "analysis-other@example.com", "password": "StrongPassword123"},
+        data={
+            "username": "analysis-other@example.com",
+            "password": "StrongPassword123",
+        },
     ).json()["access_token"]
     response = client.put(
         f"/api/v1/clients/1/meal/{meal['id']}/analysis/{analysis['id']}",
@@ -392,7 +423,7 @@ def test_meal_items_recalculate_meal_totals(client) -> None:
     )
     assert response.status_code == 201
     item_id = response.json()["id"]
-    response = client.get(f"/api/v1/clients/1/meals", headers=headers)
+    response = client.get("/api/v1/clients/1/meals", headers=headers)
     assert response.json()[0]["calories"] == 180
     assert response.json()[0]["items"][0]["food_name"] == "Arroz integral"
 
@@ -417,9 +448,13 @@ def test_meal_items_recalculate_meal_totals(client) -> None:
 
 def test_users_cannot_access_each_others_meal_items(client) -> None:
     owner_headers = auth_headers(client)
-    client.post("/api/v1/clients", json={"name": "Itens privados"}, headers=owner_headers)
+    client.post(
+        "/api/v1/clients", json={"name": "Itens privados"}, headers=owner_headers
+    )
     meal = client.post(
-        "/api/v1/clients/1/meal", json={"meal_date": "2026-01-01"}, headers=owner_headers
+        "/api/v1/clients/1/meal",
+        json={"meal_date": "2026-01-01"},
+        headers=owner_headers,
     ).json()
     client.post(
         f"/api/v1/clients/1/meal/{meal['id']}/items",
@@ -471,7 +506,9 @@ def test_upload_and_get_meal_image(client) -> None:
 
 def test_upload_meal_image_rejects_unsupported_type_and_oversized_file(client) -> None:
     headers = auth_headers(client)
-    client.post("/api/v1/clients", json={"name": "Validação de imagem"}, headers=headers)
+    client.post(
+        "/api/v1/clients", json={"name": "Validação de imagem"}, headers=headers
+    )
     created = client.post(
         "/api/v1/clients/1/meal",
         json={"meal_date": "2026-01-01"},
@@ -495,7 +532,9 @@ def test_upload_meal_image_rejects_unsupported_type_and_oversized_file(client) -
 
 def test_users_cannot_access_each_others_meal_images(client) -> None:
     owner_headers = auth_headers(client)
-    client.post("/api/v1/clients", json={"name": "Imagem privada"}, headers=owner_headers)
+    client.post(
+        "/api/v1/clients", json={"name": "Imagem privada"}, headers=owner_headers
+    )
     created = client.post(
         "/api/v1/clients/1/meal",
         json={"meal_date": "2026-01-01"},
@@ -569,7 +608,9 @@ def test_delete_meal_for_client(client) -> None:
 
 def test_users_cannot_update_or_delete_each_others_meals(client) -> None:
     owner_headers = auth_headers(client)
-    client.post("/api/v1/clients", json={"name": "Refeição privada"}, headers=owner_headers)
+    client.post(
+        "/api/v1/clients", json={"name": "Refeição privada"}, headers=owner_headers
+    )
     client.post(
         "/api/v1/clients/1/meal",
         json={"meal_date": "2026-01-01", "calories": 500},
@@ -600,7 +641,9 @@ def test_users_cannot_update_or_delete_each_others_meals(client) -> None:
 
 def test_upload_meal_image_validates_real_content_not_just_mime(client) -> None:
     headers = auth_headers(client)
-    client.post("/api/v1/clients", json={"name": "Validação de conteúdo"}, headers=headers)
+    client.post(
+        "/api/v1/clients", json={"name": "Validação de conteúdo"}, headers=headers
+    )
     created = client.post(
         "/api/v1/clients/1/meal",
         json={"meal_date": "2026-01-01"},
@@ -616,7 +659,9 @@ def test_upload_meal_image_validates_real_content_not_just_mime(client) -> None:
     assert "not a valid image" in response.json()["detail"].lower()
 
 
-def test_upload_meal_image_replaces_old_file_and_thumbnail_on_replacement(client) -> None:
+def test_upload_meal_image_replaces_old_file_and_thumbnail_on_replacement(
+    client,
+) -> None:
     from pathlib import Path
     from app.core.config import settings
 
@@ -630,7 +675,13 @@ def test_upload_meal_image_replaces_old_file_and_thumbnail_on_replacement(client
 
     res1 = client.post(
         f"/api/v1/clients/1/meal/{created['id']}/image",
-        files={"image": ("primeira.jpg", make_test_image("JPEG", size=(50, 50)), "image/jpeg")},
+        files={
+            "image": (
+                "primeira.jpg",
+                make_test_image("JPEG", size=(50, 50)),
+                "image/jpeg",
+            )
+        },
         headers=headers,
     )
     assert res1.status_code == 200
@@ -644,7 +695,9 @@ def test_upload_meal_image_replaces_old_file_and_thumbnail_on_replacement(client
 
     res2 = client.post(
         f"/api/v1/clients/1/meal/{created['id']}/image",
-        files={"image": ("segunda.png", make_test_image("PNG", size=(60, 60)), "image/png")},
+        files={
+            "image": ("segunda.png", make_test_image("PNG", size=(60, 60)), "image/png")
+        },
         headers=headers,
     )
     assert res2.status_code == 200
@@ -665,7 +718,9 @@ def test_delete_meal_cleans_up_image_and_thumbnail(client) -> None:
     from app.core.config import settings
 
     headers = auth_headers(client)
-    client.post("/api/v1/clients", json={"name": "Limpeza de refeição"}, headers=headers)
+    client.post(
+        "/api/v1/clients", json={"name": "Limpeza de refeição"}, headers=headers
+    )
     created = client.post(
         "/api/v1/clients/1/meal",
         json={"meal_date": "2026-01-01"},
@@ -735,15 +790,25 @@ def test_get_meal_thumbnail_endpoints(client) -> None:
 
     client.post(
         f"/api/v1/clients/1/meal/{created['id']}/image",
-        files={"image": ("foto.jpg", make_test_image("JPEG", size=(500, 500)), "image/jpeg")},
+        files={
+            "image": (
+                "foto.jpg",
+                make_test_image("JPEG", size=(500, 500)),
+                "image/jpeg",
+            )
+        },
         headers=headers,
     )
 
-    res_query = client.get(f"/api/v1/clients/1/meal/{created['id']}/image?thumb=true", headers=headers)
+    res_query = client.get(
+        f"/api/v1/clients/1/meal/{created['id']}/image?thumb=true", headers=headers
+    )
     assert res_query.status_code == 200
     assert res_query.headers["content-type"] == "image/jpeg"
 
-    res_endpoint = client.get(f"/api/v1/clients/1/meal/{created['id']}/thumbnail", headers=headers)
+    res_endpoint = client.get(
+        f"/api/v1/clients/1/meal/{created['id']}/thumbnail", headers=headers
+    )
     assert res_endpoint.status_code == 200
     assert res_endpoint.headers["content-type"] == "image/jpeg"
 
@@ -785,7 +850,9 @@ def test_upload_duplicate_image_avoids_duplicate_file(client) -> None:
     assert len(non_thumbs) == 1
 
 
-def test_run_meal_analysis_reuses_cached_results_to_avoid_duplicate_ai_calls(client, monkeypatch) -> None:
+def test_run_meal_analysis_reuses_cached_results_to_avoid_duplicate_ai_calls(
+    client, monkeypatch
+) -> None:
     from app.ai_provider import GoogleAIStudioProvider
     from app.schemas import MealAnalysisItemBase
 
@@ -804,19 +871,30 @@ def test_run_meal_analysis_reuses_cached_results_to_avoid_duplicate_ai_calls(cli
     ).json()
 
     call_count = 0
+
     def mock_analyze(self, image):
         nonlocal call_count
         call_count += 1
-        return [MealAnalysisItemBase(food_name="Arroz", quantity=100, unit="g", calories=130)]
+        return [
+            MealAnalysisItemBase(
+                food_name="Arroz", quantity=100, unit="g", calories=130
+            )
+        ]
 
     monkeypatch.setattr(GoogleAIStudioProvider, "analyze_meal", mock_analyze)
 
-    res1 = client.post(f"/api/v1/clients/1/meal/{meal['id']}/analysis/{analysis['id']}/run", headers=headers)
+    res1 = client.post(
+        f"/api/v1/clients/1/meal/{meal['id']}/analysis/{analysis['id']}/run",
+        headers=headers,
+    )
     assert res1.status_code == 200
     assert res1.json()["provider"] == "google_ai_studio"
     assert call_count == 1
 
-    res2 = client.post(f"/api/v1/clients/1/meal/{meal['id']}/analysis/{analysis['id']}/run", headers=headers)
+    res2 = client.post(
+        f"/api/v1/clients/1/meal/{meal['id']}/analysis/{analysis['id']}/run",
+        headers=headers,
+    )
     assert res2.status_code == 200
     assert call_count == 1
 
@@ -828,9 +906,15 @@ def test_user_upload_limit(client, monkeypatch) -> None:
     headers = auth_headers(client)
     client.post("/api/v1/clients", json={"name": "Limite"}, headers=headers)
 
-    meal1 = client.post("/api/v1/clients/1/meal", json={"meal_date": "2026-01-01"}, headers=headers).json()
-    meal2 = client.post("/api/v1/clients/1/meal", json={"meal_date": "2026-01-02"}, headers=headers).json()
-    meal3 = client.post("/api/v1/clients/1/meal", json={"meal_date": "2026-01-03"}, headers=headers).json()
+    meal1 = client.post(
+        "/api/v1/clients/1/meal", json={"meal_date": "2026-01-01"}, headers=headers
+    ).json()
+    meal2 = client.post(
+        "/api/v1/clients/1/meal", json={"meal_date": "2026-01-02"}, headers=headers
+    ).json()
+    meal3 = client.post(
+        "/api/v1/clients/1/meal", json={"meal_date": "2026-01-03"}, headers=headers
+    ).json()
 
     r1 = client.post(
         f"/api/v1/clients/1/meal/{meal1['id']}/image",
@@ -855,12 +939,17 @@ def test_user_upload_limit(client, monkeypatch) -> None:
     assert "upload limit" in r3.json()["detail"].lower()
 
 
-
 def test_get_client_with_relations(client) -> None:
     headers = auth_headers(client)
     client.post("/api/v1/clients", json={"name": "Completo"}, headers=headers)
-    client.post("/api/v1/clients/1/goal", json={"description": "Perder peso"}, headers=headers)
-    client.post("/api/v1/clients/1/diet", json={"description": "Dieta low carb"}, headers=headers)
+    client.post(
+        "/api/v1/clients/1/goal", json={"description": "Perder peso"}, headers=headers
+    )
+    client.post(
+        "/api/v1/clients/1/diet",
+        json={"description": "Dieta low carb"},
+        headers=headers,
+    )
     client.post(
         "/api/v1/clients/1/meal",
         json={"meal_date": "2026-01-01"},

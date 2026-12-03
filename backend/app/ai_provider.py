@@ -30,8 +30,7 @@ class MealImage:
 
 
 class MealAnalysisProvider(Protocol):
-    def analyze_meal(self, image: MealImage) -> List[MealAnalysisItemBase]:
-        ...
+    def analyze_meal(self, image: MealImage) -> List[MealAnalysisItemBase]: ...
 
 
 class GoogleAIStudioProvider:
@@ -45,12 +44,22 @@ class GoogleAIStudioProvider:
         retry_backoff_seconds: Optional[float] = None,
         client: httpx.Client | None = None,
     ) -> None:
-        self.api_key = api_key if api_key is not None else (settings.google_ai_studio_api_key or settings.gemini_api_key)
+        self.api_key = (
+            api_key
+            if api_key is not None
+            else (settings.google_ai_studio_api_key or settings.gemini_api_key)
+        )
         self.model = model or settings.gemini_model
         self.api_url = (api_url or settings.gemini_api_url).rstrip("/")
         self.timeout = timeout or settings.gemini_timeout_seconds
-        self.max_retries = max_retries if max_retries is not None else settings.gemini_max_retries
-        self.retry_backoff_seconds = retry_backoff_seconds if retry_backoff_seconds is not None else settings.gemini_retry_backoff_seconds
+        self.max_retries = (
+            max_retries if max_retries is not None else settings.gemini_max_retries
+        )
+        self.retry_backoff_seconds = (
+            retry_backoff_seconds
+            if retry_backoff_seconds is not None
+            else settings.gemini_retry_backoff_seconds
+        )
         self.client = client
 
         # Métricas de observabilidade preenchidas ao final de uma execução.
@@ -62,28 +71,32 @@ class GoogleAIStudioProvider:
 
     def analyze_meal(self, image: MealImage) -> List[MealAnalysisItemBase]:
         if not self.api_key:
-            raise AnalysisProviderError("Google AI Studio is not configured", code="provider_not_configured")
+            raise AnalysisProviderError(
+                "Google AI Studio is not configured", code="provider_not_configured"
+            )
 
         payload = {
-            "contents": [{
-                "parts": [
-                    {
-                        "inline_data": {
-                            "mime_type": image.mime_type,
-                            "data": base64.b64encode(image.data).decode("ascii"),
-                        }
-                    },
-                    {
-                        "text": (
-                            "Analise a imagem de uma refeição. Identifique somente alimentos visíveis "
-                            "e estime quantidade e nutrientes. Responda exclusivamente com JSON válido "
-                            "no formato {\"items\":[{\"food_name\":string,\"quantity\":number,"
-                            "\"unit\":string,\"calories\":number,\"protein\":number,"
-                            "\"carbohydrates\":number,\"fat\":number,\"confidence\":number}]}"
-                        ),
-                    },
-                ],
-            }],
+            "contents": [
+                {
+                    "parts": [
+                        {
+                            "inline_data": {
+                                "mime_type": image.mime_type,
+                                "data": base64.b64encode(image.data).decode("ascii"),
+                            }
+                        },
+                        {
+                            "text": (
+                                "Analise a imagem de uma refeição. Identifique somente alimentos visíveis "
+                                "e estime quantidade e nutrientes. Responda exclusivamente com JSON válido "
+                                'no formato {"items":[{"food_name":string,"quantity":number,'
+                                '"unit":string,"calories":number,"protein":number,'
+                                '"carbohydrates":number,"fat":number,"confidence":number}]}'
+                            ),
+                        },
+                    ],
+                }
+            ],
             "generationConfig": {
                 "responseMimeType": "application/json",
                 "responseSchema": {
@@ -104,8 +117,14 @@ class GoogleAIStudioProvider:
                                     "confidence": {"type": "NUMBER"},
                                 },
                                 "required": [
-                                    "food_name", "quantity", "unit", "calories",
-                                    "protein", "carbohydrates", "fat", "confidence",
+                                    "food_name",
+                                    "quantity",
+                                    "unit",
+                                    "calories",
+                                    "protein",
+                                    "carbohydrates",
+                                    "fat",
+                                    "confidence",
                                 ],
                             },
                         }
@@ -127,7 +146,9 @@ class GoogleAIStudioProvider:
             attempts = attempt + 1
             try:
                 if self.client is not None:
-                    response = self.client.post(url, headers=headers, json=payload, timeout=self.timeout)
+                    response = self.client.post(
+                        url, headers=headers, json=payload, timeout=self.timeout
+                    )
                 else:
                     with httpx.Client(timeout=self.timeout) as client:
                         response = client.post(url, headers=headers, json=payload)
@@ -141,16 +162,26 @@ class GoogleAIStudioProvider:
             except httpx.HTTPStatusError as error:
                 http_status = error.response.status_code
                 self._record_metrics(start_time, attempts, http_status)
-                raise AnalysisProviderError("Google AI Studio request failed", code="provider_request_failed") from error
+                raise AnalysisProviderError(
+                    "Google AI Studio request failed", code="provider_request_failed"
+                ) from error
             except httpx.HTTPError as error:
                 self._record_metrics(start_time, attempts, http_status)
-                raise AnalysisProviderError("Google AI Studio request failed", code="provider_request_failed") from error
+                raise AnalysisProviderError(
+                    "Google AI Studio request failed", code="provider_request_failed"
+                ) from error
             if attempt < self.max_retries:
                 time.sleep(self.retry_backoff_seconds * (attempt + 1))
         else:
             self._record_metrics(start_time, attempts, http_status)
-            code = "provider_timeout" if last_error == "timeout" else "provider_unavailable"
-            raise AnalysisProviderError(f"Google AI Studio temporarily unavailable ({last_error})", code=code)
+            code = (
+                "provider_timeout"
+                if last_error == "timeout"
+                else "provider_unavailable"
+            )
+            raise AnalysisProviderError(
+                f"Google AI Studio temporarily unavailable ({last_error})", code=code
+            )
 
         self._record_metrics(start_time, attempts, http_status)
 
@@ -160,10 +191,21 @@ class GoogleAIStudioProvider:
             parsed: Any = json.loads(text)
             items = parsed["items"]
             return [MealAnalysisItemBase.model_validate(item) for item in items]
-        except (KeyError, IndexError, TypeError, ValueError, json.JSONDecodeError) as error:
-            raise AnalysisProviderError("Google AI Studio returned an invalid analysis", code="provider_invalid_response") from error
+        except (
+            KeyError,
+            IndexError,
+            TypeError,
+            ValueError,
+            json.JSONDecodeError,
+        ) as error:
+            raise AnalysisProviderError(
+                "Google AI Studio returned an invalid analysis",
+                code="provider_invalid_response",
+            ) from error
 
-    def _record_metrics(self, start_time: float, attempts: int, http_status: Optional[int]) -> None:
+    def _record_metrics(
+        self, start_time: float, attempts: int, http_status: Optional[int]
+    ) -> None:
         self.execution_time = round(time.monotonic() - start_time, 3)
         self.model_used = self.model
         self.retry_count = max(attempts - 1, 0)

@@ -4,6 +4,7 @@ Revision ID: 7b2c4d8e1f90
 Revises: 4f1e8a2c9d10
 
 """
+
 from typing import Sequence, Union
 
 from alembic import op
@@ -28,10 +29,39 @@ def upgrade() -> None:
         sa.ForeignKeyConstraint(["client_id"], ["clients.id"]),
         sa.UniqueConstraint("client_id"),
     )
-    op.add_column("meals", sa.Column("calories", sa.Numeric(precision=8, scale=2), server_default="0", nullable=False))
-    op.add_column("meals", sa.Column("protein", sa.Numeric(precision=8, scale=2), server_default="0", nullable=False))
-    op.add_column("meals", sa.Column("carbohydrates", sa.Numeric(precision=8, scale=2), server_default="0", nullable=False))
-    op.add_column("meals", sa.Column("fat", sa.Numeric(precision=8, scale=2), server_default="0", nullable=False))
+    op.add_column(
+        "meals",
+        sa.Column(
+            "calories",
+            sa.Numeric(precision=8, scale=2),
+            server_default="0",
+            nullable=False,
+        ),
+    )
+    op.add_column(
+        "meals",
+        sa.Column(
+            "protein",
+            sa.Numeric(precision=8, scale=2),
+            server_default="0",
+            nullable=False,
+        ),
+    )
+    op.add_column(
+        "meals",
+        sa.Column(
+            "carbohydrates",
+            sa.Numeric(precision=8, scale=2),
+            server_default="0",
+            nullable=False,
+        ),
+    )
+    op.add_column(
+        "meals",
+        sa.Column(
+            "fat", sa.Numeric(precision=8, scale=2), server_default="0", nullable=False
+        ),
+    )
 
 
 def downgrade() -> None:

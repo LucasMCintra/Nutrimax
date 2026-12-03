@@ -27,7 +27,9 @@ MAX_IMAGE_SIZE = settings.max_image_size_bytes
 
 
 class SavedImage:
-    def __init__(self, filename: str, path: Path, thumbnail_path: Path, image_hash: str):
+    def __init__(
+        self, filename: str, path: Path, thumbnail_path: Path, image_hash: str
+    ):
         self.filename = filename
         self.path = path
         self.thumbnail_path = thumbnail_path
@@ -55,7 +57,11 @@ def ensure_upload_dir(upload_dir: Path) -> Path:
 def count_user_uploads(upload_dir: Path) -> int:
     if not upload_dir.exists():
         return 0
-    return sum(1 for f in upload_dir.iterdir() if f.is_file() and not f.name.startswith("thumb_"))
+    return sum(
+        1
+        for f in upload_dir.iterdir()
+        if f.is_file() and not f.name.startswith("thumb_")
+    )
 
 
 def delete_image_files(upload_dir: Path, filename: str) -> None:
@@ -68,7 +74,9 @@ def delete_image_files(upload_dir: Path, filename: str) -> None:
         thumb_file.unlink(missing_ok=True)
 
 
-def validate_image_content(content: bytes, declared_content_type: Optional[str] = None) -> tuple[str, str]:
+def validate_image_content(
+    content: bytes, declared_content_type: Optional[str] = None
+) -> tuple[str, str]:
     if not content:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,

@@ -4,6 +4,7 @@ Revision ID: 4f1e8a2c9d10
 Revises: 9552323c74d8
 
 """
+
 from typing import Sequence, Union
 
 from alembic import op
@@ -23,7 +24,12 @@ def upgrade() -> None:
         sa.Column("email", sa.String(length=255), nullable=False),
         sa.Column("password_hash", sa.String(length=255), nullable=False),
         sa.Column("is_active", sa.Boolean(), server_default=sa.true(), nullable=False),
-        sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
+        sa.Column(
+            "created_at",
+            sa.DateTime(timezone=True),
+            server_default=sa.func.now(),
+            nullable=False,
+        ),
     )
     op.create_index("ix_users_email", "users", ["email"], unique=True)
     op.add_column("clients", sa.Column("user_id", sa.Integer(), nullable=True))

@@ -16,9 +16,13 @@ router = APIRouter(prefix="/dashboard", tags=["Dashboard"])
 
 
 def get_owned_client(db: Session, user: User) -> Client:
-    client = db.execute(select(Client).where(Client.user_id == user.id)).scalar_one_or_none()
+    client = db.execute(
+        select(Client).where(Client.user_id == user.id)
+    ).scalar_one_or_none()
     if client is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Client profile not found")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Client profile not found"
+        )
     return client
 
 
@@ -82,5 +86,8 @@ def get_dashboard_summary(
         "target": NutritionTargetRead.model_validate(target) if target else None,
         "day": totals(day, day),
         "week": totals(week_start, week_start + timedelta(days=6)),
-        "month": totals(month_start, (month_start + timedelta(days=32)).replace(day=1) - timedelta(days=1)),
+        "month": totals(
+            month_start,
+            (month_start + timedelta(days=32)).replace(day=1) - timedelta(days=1),
+        ),
     }
