@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from datetime import date, timedelta
-from typing import Optional
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import func, select
@@ -29,8 +29,8 @@ def get_owned_client(db: Session, user: User) -> Client:
 @router.put("/target", response_model=NutritionTargetRead)
 def set_nutrition_target(
     payload: NutritionTargetCreate,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_user)],
 ) -> NutritionTarget:
     client = get_owned_client(db, current_user)
     target = db.execute(
@@ -49,9 +49,9 @@ def set_nutrition_target(
 
 @router.get("/summary")
 def get_dashboard_summary(
-    reference_date: Optional[date] = None,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_user)],
+    reference_date: date | None = None,
 ) -> dict:
     client = get_owned_client(db, current_user)
     day = reference_date or date.today()

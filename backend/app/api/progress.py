@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from datetime import date, timedelta
-from typing import Optional
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import func, select
@@ -18,9 +18,9 @@ router = APIRouter(prefix="/progress", tags=["Progress"])
 @router.get("", response_model=ProgressResponse)
 def get_progress(
     start_date: date,
-    end_date: Optional[date] = None,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_user)],
+    end_date: date | None = None,
 ) -> ProgressResponse:
     end = end_date or start_date + timedelta(days=6)
     if end < start_date:

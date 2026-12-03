@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from datetime import UTC
+
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -383,9 +385,9 @@ def complete_analysis(
     analysis.retry_count = retry_count
     analysis.http_status = http_status
     analysis.image_size = image_size
-    from datetime import datetime, timezone
+    from datetime import datetime
 
-    analysis.completed_at = datetime.now(timezone.utc)
+    analysis.completed_at = datetime.now(UTC)
     db.commit()
     db.refresh(analysis)
     return analysis

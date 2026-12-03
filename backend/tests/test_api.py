@@ -1,4 +1,5 @@
 import io
+
 from PIL import Image
 
 
@@ -663,6 +664,7 @@ def test_upload_meal_image_replaces_old_file_and_thumbnail_on_replacement(
     client,
 ) -> None:
     from pathlib import Path
+
     from app.core.config import settings
 
     headers = auth_headers(client)
@@ -715,6 +717,7 @@ def test_upload_meal_image_replaces_old_file_and_thumbnail_on_replacement(
 
 def test_delete_meal_cleans_up_image_and_thumbnail(client) -> None:
     from pathlib import Path
+
     from app.core.config import settings
 
     headers = auth_headers(client)
@@ -748,8 +751,9 @@ def test_delete_meal_cleans_up_image_and_thumbnail(client) -> None:
 
 def test_upload_meal_image_resizes_large_images(client) -> None:
     from pathlib import Path
-    from PIL import Image
+
     from app.core.config import settings
+    from PIL import Image
 
     headers = auth_headers(client)
     client.post("/api/v1/clients", json={"name": "Redimensionamento"}, headers=headers)
@@ -815,6 +819,7 @@ def test_get_meal_thumbnail_endpoints(client) -> None:
 
 def test_upload_duplicate_image_avoids_duplicate_file(client) -> None:
     from pathlib import Path
+
     from app.core.config import settings
 
     headers = auth_headers(client)

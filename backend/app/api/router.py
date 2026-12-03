@@ -5,9 +5,8 @@ from app.api.auth import router as auth_router
 from app.api.client import router as client_router
 from app.api.dashboard import router as dashboard_router
 from app.api.progress import router as progress_router
-from app.db import SessionLocal
 from app.core.config import settings
-
+from app.db import SessionLocal
 
 router = APIRouter()
 

@@ -2,12 +2,12 @@ from __future__ import annotations
 
 import base64
 import json
+import logging
 import time
 from dataclasses import dataclass
-from typing import Any, List, Optional, Protocol
+from typing import Any, Protocol
 
 import httpx
-import logging
 
 from app.core.config import settings
 from app.schemas import MealAnalysisItemBase
@@ -30,18 +30,18 @@ class MealImage:
 
 
 class MealAnalysisProvider(Protocol):
-    def analyze_meal(self, image: MealImage) -> List[MealAnalysisItemBase]: ...
+    def analyze_meal(self, image: MealImage) -> list[MealAnalysisItemBase]: ...
 
 
 class GoogleAIStudioProvider:
     def __init__(
         self,
-        api_key: Optional[str] = None,
-        model: Optional[str] = None,
-        api_url: Optional[str] = None,
-        timeout: Optional[float] = None,
-        max_retries: Optional[int] = None,
-        retry_backoff_seconds: Optional[float] = None,
+        api_key: str | None = None,
+        model: str | None = None,
+        api_url: str | None = None,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+        retry_backoff_seconds: float | None = None,
         client: httpx.Client | None = None,
     ) -> None:
         self.api_key = (
@@ -63,13 +63,13 @@ class GoogleAIStudioProvider:
         self.client = client
 
         # Métricas de observabilidade preenchidas ao final de uma execução.
-        self.execution_time: Optional[float] = None
-        self.model_used: Optional[str] = None
-        self.retry_count: Optional[int] = None
-        self.http_status: Optional[int] = None
-        self.image_size: Optional[int] = None
+        self.execution_time: float | None = None
+        self.model_used: str | None = None
+        self.retry_count: int | None = None
+        self.http_status: int | None = None
+        self.image_size: int | None = None
 
-    def analyze_meal(self, image: MealImage) -> List[MealAnalysisItemBase]:
+    def analyze_meal(self, image: MealImage) -> list[MealAnalysisItemBase]:
         if not self.api_key:
             raise AnalysisProviderError(
                 "Google AI Studio is not configured", code="provider_not_configured"
@@ -138,7 +138,7 @@ class GoogleAIStudioProvider:
 
         self.image_size = len(image.data)
         start_time = time.monotonic()
-        http_status: Optional[int] = None
+        http_status: int | None = None
         attempts = 0
         last_error = None
 
@@ -204,7 +204,7 @@ class GoogleAIStudioProvider:
             ) from error
 
     def _record_metrics(
-        self, start_time: float, attempts: int, http_status: Optional[int]
+        self, start_time: float, attempts: int, http_status: int | None
     ) -> None:
         self.execution_time = round(time.monotonic() - start_time, 3)
         self.model_used = self.model

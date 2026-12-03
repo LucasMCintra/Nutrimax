@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from datetime import date, datetime
-from typing import Optional
 
 from sqlalchemy import (
     Boolean,
@@ -35,34 +34,32 @@ class User(Base):
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
 
-    client: Mapped[Optional["Client"]] = relationship(
-        back_populates="user", uselist=False
-    )
+    client: Mapped[Client | None] = relationship(back_populates="user", uselist=False)
 
 
 class Client(Base):
     __tablename__ = "clients"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    user_id: Mapped[Optional[int]] = mapped_column(
+    user_id: Mapped[int | None] = mapped_column(
         ForeignKey("users.id"), unique=True, nullable=True
     )
     name: Mapped[str] = mapped_column(String(120), nullable=False)
-    weight: Mapped[Optional[float]] = mapped_column(Numeric(5, 2))
-    height: Mapped[Optional[float]] = mapped_column(Numeric(5, 2))
-    age: Mapped[Optional[int]]
+    weight: Mapped[float | None] = mapped_column(Numeric(5, 2))
+    height: Mapped[float | None] = mapped_column(Numeric(5, 2))
+    age: Mapped[int | None]
 
-    user: Mapped[Optional[User]] = relationship(back_populates="client")
-    goal: Mapped[Optional["Goal"]] = relationship(
+    user: Mapped[User | None] = relationship(back_populates="client")
+    goal: Mapped[Goal | None] = relationship(
         back_populates="client", uselist=False, cascade="all, delete-orphan"
     )
-    diet: Mapped[Optional["Diet"]] = relationship(
+    diet: Mapped[Diet | None] = relationship(
         back_populates="client", uselist=False, cascade="all, delete-orphan"
     )
-    nutrition_target: Mapped[Optional["NutritionTarget"]] = relationship(
+    nutrition_target: Mapped[NutritionTarget | None] = relationship(
         back_populates="client", uselist=False, cascade="all, delete-orphan"
     )
-    meals: Mapped[list["Meal"]] = relationship(
+    meals: Mapped[list[Meal]] = relationship(
         back_populates="client", cascade="all, delete-orphan"
     )
 
@@ -106,8 +103,8 @@ class Meal(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     client_id: Mapped[int] = mapped_column(ForeignKey("clients.id"), nullable=False)
     meal_date: Mapped[date] = mapped_column(Date, nullable=False)
-    image_url: Mapped[Optional[str]] = mapped_column(String(500))
-    image_hash: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    image_url: Mapped[str | None] = mapped_column(String(500))
+    image_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
     calories: Mapped[float] = mapped_column(
         Numeric(8, 2), default=0, server_default="0", nullable=False
     )
@@ -125,10 +122,10 @@ class Meal(Base):
     )
 
     client: Mapped[Client] = relationship(back_populates="meals")
-    items: Mapped[list["MealItem"]] = relationship(
+    items: Mapped[list[MealItem]] = relationship(
         back_populates="meal", cascade="all, delete-orphan"
     )
-    analyses: Mapped[list["MealAnalysis"]] = relationship(
+    analyses: Mapped[list[MealAnalysis]] = relationship(
         back_populates="meal", cascade="all, delete-orphan"
     )
 
@@ -156,21 +153,21 @@ class MealAnalysis(Base):
     meal_id: Mapped[int] = mapped_column(ForeignKey("meals.id"), nullable=False)
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="pending")
     provider: Mapped[str] = mapped_column(String(40), nullable=False, default="manual")
-    error_message: Mapped[Optional[str]] = mapped_column(String(500))
-    error_code: Mapped[Optional[str]] = mapped_column(String(50))
+    error_message: Mapped[str | None] = mapped_column(String(500))
+    error_code: Mapped[str | None] = mapped_column(String(50))
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
-    completed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
-    execution_time: Mapped[Optional[float]] = mapped_column(Numeric(8, 2))
-    model_used: Mapped[Optional[str]] = mapped_column(String(100))
-    retry_count: Mapped[Optional[int]] = mapped_column(Integer)
-    http_status: Mapped[Optional[int]] = mapped_column(Integer)
-    image_size: Mapped[Optional[int]] = mapped_column(Integer)
-    user_id: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id"))
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    execution_time: Mapped[float | None] = mapped_column(Numeric(8, 2))
+    model_used: Mapped[str | None] = mapped_column(String(100))
+    retry_count: Mapped[int | None] = mapped_column(Integer)
+    http_status: Mapped[int | None] = mapped_column(Integer)
+    image_size: Mapped[int | None] = mapped_column(Integer)
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
 
     meal: Mapped[Meal] = relationship(back_populates="analyses")
-    items: Mapped[list["MealAnalysisItem"]] = relationship(
+    items: Mapped[list[MealAnalysisItem]] = relationship(
         back_populates="analysis", cascade="all, delete-orphan"
     )
 
@@ -189,6 +186,6 @@ class MealAnalysisItem(Base):
     protein: Mapped[float] = mapped_column(Numeric(8, 2), nullable=False)
     carbohydrates: Mapped[float] = mapped_column(Numeric(8, 2), nullable=False)
     fat: Mapped[float] = mapped_column(Numeric(8, 2), nullable=False)
-    confidence: Mapped[Optional[float]] = mapped_column(Numeric(5, 4))
+    confidence: Mapped[float | None] = mapped_column(Numeric(5, 4))
 
     analysis: Mapped[MealAnalysis] = relationship(back_populates="items")
