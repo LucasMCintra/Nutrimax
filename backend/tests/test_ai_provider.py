@@ -2,6 +2,7 @@ import json
 
 import httpx
 import pytest
+from prometheus_client import CONTENT_TYPE_LATEST
 from app.ai_provider import AnalysisProviderError, GoogleAIStudioProvider, MealImage
 
 
@@ -105,3 +106,20 @@ def test_google_provider_rejects_invalid_response() -> None:
     with pytest.raises(AnalysisProviderError, match="invalid analysis") as error:
         provider.analyze_meal(MealImage(data=b"image", mime_type="image/jpeg"))
     assert error.value.code == "provider_invalid_response"
+
+
+def test_metrics_endpoint():
+    from fastapi.testclient import TestClient
+    from app.main import app
+
+    client = TestClient(app)
+    response = client.get("/api/v1/metrics")
+    assert response.status_code == 200
+    assert CONTENT_TYPE_LATEST in response.headers["content-type"]
+    # Check that metrics exist
+    assert b"ai_analysis_latency_seconds" in response.content
+    assert b"ai_analysis_retries_total" in response.content
+    assert b"ai_analysis_http_status_total" in response.content
+    assert b"ai_analysis_image_size_bytes" in response.content
+    assert b"ai_analysis_model_used" in response.content
+    assert b"process_uptime_seconds" in response.content

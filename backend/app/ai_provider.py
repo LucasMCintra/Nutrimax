@@ -161,19 +161,40 @@ class GoogleAIStudioProvider:
                 last_error = "timeout"
             except httpx.HTTPStatusError as error:
                 http_status = error.response.status_code
-                self._record_metrics(start_time, attempts, http_status)
+                self._record_metrics(
+                    start_time,
+                    attempts,
+                    http_status,
+                    "google_ai_studio",
+                    self.model,
+                    self.image_size,
+                )
                 raise AnalysisProviderError(
                     "Google AI Studio request failed", code="provider_request_failed"
                 ) from error
             except httpx.HTTPError as error:
-                self._record_metrics(start_time, attempts, http_status)
+                self._record_metrics(
+                    start_time,
+                    attempts,
+                    http_status,
+                    "google_ai_studio",
+                    self.model,
+                    self.image_size,
+                )
                 raise AnalysisProviderError(
                     "Google AI Studio request failed", code="provider_request_failed"
                 ) from error
             if attempt < self.max_retries:
                 time.sleep(self.retry_backoff_seconds * (attempt + 1))
         else:
-            self._record_metrics(start_time, attempts, http_status)
+            self._record_metrics(
+                start_time,
+                attempts,
+                http_status,
+                "google_ai_studio",
+                self.model,
+                self.image_size,
+            )
             code = (
                 "provider_timeout"
                 if last_error == "timeout"
@@ -183,7 +204,14 @@ class GoogleAIStudioProvider:
                 f"Google AI Studio temporarily unavailable ({last_error})", code=code
             )
 
-        self._record_metrics(start_time, attempts, http_status)
+        self._record_metrics(
+            start_time,
+            attempts,
+            http_status,
+            "google_ai_studio",
+            self.model,
+            self.image_size,
+        )
 
         try:
             body = response.json()
@@ -204,9 +232,18 @@ class GoogleAIStudioProvider:
             ) from error
 
     def _record_metrics(
-        self, start_time: float, attempts: int, http_status: int | None
+        self,
+        start_time: float,
+        attempts: int,
+        http_status: int | None,
+        provider: str,
+        model: str,
+        image_size: int,
     ) -> None:
         self.execution_time = round(time.monotonic() - start_time, 3)
-        self.model_used = self.model
+        self.model_used = model
         self.retry_count = max(attempts - 1, 0)
         self.http_status = http_status
+        from app.metrics import record_metrics
+
+        record_metrics(start_time, attempts, http_status, provider, model, image_size)

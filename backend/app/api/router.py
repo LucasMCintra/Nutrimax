@@ -1,4 +1,5 @@
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, HTTPException, Response, status
+from prometheus_client import generate_latest, CONTENT_TYPE_LATEST
 from sqlalchemy import text
 
 from app.api.auth import router as auth_router
@@ -27,6 +28,11 @@ def readiness_check() -> dict[str, str]:
             detail="Database is not ready",
         ) from error
     return {"status": "ready", "environment": settings.environment}
+
+
+@router.get("/metrics", tags=["Metrics"])
+def metrics() -> Response:
+    return Response(content=generate_latest(), media_type=CONTENT_TYPE_LATEST)
 
 
 router.include_router(auth_router)
