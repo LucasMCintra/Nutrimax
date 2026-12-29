@@ -1,13 +1,15 @@
-from fastapi import APIRouter, HTTPException, Response, status
+from typing import Annotated
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 from prometheus_client import generate_latest, CONTENT_TYPE_LATEST
 from sqlalchemy import text
+from sqlalchemy.orm import Session
 
 from app.api.auth import router as auth_router
 from app.api.client import router as client_router
 from app.api.dashboard import router as dashboard_router
 from app.api.progress import router as progress_router
 from app.core.config import settings
-from app.db import SessionLocal
+from app.db import get_db
 
 router = APIRouter()
 
@@ -18,10 +20,9 @@ def health_check() -> dict[str, str]:
 
 
 @router.get("/ready", tags=["Health"])
-def readiness_check() -> dict[str, str]:
+def readiness_check(db: Annotated[Session, Depends(get_db)]) -> dict[str, str]:
     try:
-        with SessionLocal() as db:
-            db.execute(text("SELECT 1"))
+        db.execute(text("SELECT 1"))
     except Exception as error:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,

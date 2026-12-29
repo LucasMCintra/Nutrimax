@@ -13,7 +13,7 @@ class Settings(BaseSettings):
     cors_origin_regex: str = (
         r"^https?://(localhost|127\.0\.0\.1|192\.168\.\d{1,3}\.\d{1,3})(:\d+)?$"
     )
-    jwt_secret_key: str = "change-this-secret-in-production"
+    jwt_secret_key: str = "dev-change-this-in-production"
     access_token_expire_minutes: int = 30
     upload_dir: str = "uploads/meals"
     google_ai_studio_api_key: str | None = None
