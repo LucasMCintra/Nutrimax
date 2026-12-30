@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { login, register } from "./api";
 import { saveToken } from "./auth";
 import "./Login.css";
@@ -9,6 +9,17 @@ function Login({ onAuthenticated }) {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (!loading) return undefined;
+
+    const timeout = window.setTimeout(() => {
+      setLoading(false);
+      setError("O servidor demorou para responder. Verifique a conexão e tente novamente.");
+    }, 15000);
+
+    return () => window.clearTimeout(timeout);
+  }, [loading]);
 
   async function handleSubmit(event) {
     event.preventDefault();
