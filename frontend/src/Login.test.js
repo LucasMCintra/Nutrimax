@@ -37,6 +37,17 @@ describe("Login", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Credenciais inválidas");
   });
 
+  it("informa quando o servidor retorna um erro interno", async () => {
+    login.mockRejectedValue(new Error("O servidor está temporariamente indisponível. Tente novamente em instantes."));
+    render(<Login onAuthenticated={jest.fn()} />);
+
+    fireEvent.change(screen.getByLabelText("E-mail"), { target: { value: "user@example.com" } });
+    fireEvent.change(screen.getByLabelText("Senha"), { target: { value: "StrongPassword123" } });
+    fireEvent.click(screen.getByRole("button", { name: "Entrar" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("servidor está temporariamente indisponível");
+  });
+
   it("registra uma conta antes de fazer login", async () => {
     register.mockResolvedValue({});
     login.mockResolvedValue({ access_token: "novo-token" });

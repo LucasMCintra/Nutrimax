@@ -33,8 +33,19 @@ async function request(path, options = {}) {
   }
 
   if (!response.ok) {
-    const body = await response.json().catch(() => ({}));
-    throw new Error(body.detail || "Não foi possível concluir a solicitação.");
+    const body = await response.text();
+    let detail = "";
+    try {
+      detail = JSON.parse(body).detail || "";
+    } catch {
+      detail = "";
+    }
+
+    if (detail) throw new Error(detail);
+    if (response.status >= 500) {
+      throw new Error("O servidor está temporariamente indisponível. Tente novamente em instantes.");
+    }
+    throw new Error("Não foi possível concluir a solicitação.");
   }
 
   return response.status === 204 ? null : response.json();

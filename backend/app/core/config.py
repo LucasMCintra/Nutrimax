@@ -1,5 +1,6 @@
 from functools import lru_cache
 
+from pydantic import AliasChoices, Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -7,7 +8,15 @@ class Settings(BaseSettings):
     app_name: str = "Nutrimax API"
     app_version: str = "0.1.0"
     environment: str = "development"
-    database_url: str = "postgresql://postgres:postgres@localhost:5432/nutrimax"
+    database_url: str = Field(
+        default="postgresql://postgres:postgres@localhost:5432/nutrimax",
+        validation_alias=AliasChoices(
+            "DATABASE_URL",
+            "POSTGRES_URL_NON_POOLING",
+            "POSTGRES_URL",
+            "POSTGRES_PRISMA_URL",
+        ),
+    )
     api_v1_prefix: str = "/api/v1"
     cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
     cors_origin_regex: str = (
@@ -27,6 +36,15 @@ class Settings(BaseSettings):
     max_image_dimension: int = 1920
     thumbnail_dimension: int = 250
     max_uploads_per_user: int = 50
+
+    @field_validator("database_url", mode="before")
+    @classmethod
+    def normalize_database_url(cls, value: str) -> str:
+        if not isinstance(value, str):
+            return value
+        if value.startswith("postgres://"):
+            return value.replace("postgres://", "postgresql://", 1)
+        return value
 
     model_config = SettingsConfigDict(
         env_file=".env",
