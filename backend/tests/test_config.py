@@ -14,6 +14,22 @@ def isolate_database_environment(monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.delenv(name, raising=False)
 
 
+def test_settings_strips_quotes_from_database_url(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv(
+        "DATABASE_URL",
+        '"postgresql://user:password@db.example.com:5432/nutrimax"',
+    )
+
+    settings = Settings(_env_file=None)
+
+    assert (
+        str(settings.database_url)
+        == "postgresql://user:password@db.example.com:5432/nutrimax"
+    )
+
+
 def test_settings_accepts_vercel_postgres_url(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv(
         "POSTGRES_URL", "postgres://user:password@db.example.com:5432/nutrimax"

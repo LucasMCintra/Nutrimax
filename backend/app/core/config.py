@@ -46,6 +46,9 @@ class Settings(BaseSettings):
     def normalize_database_url(cls, value: str) -> str:
         if not isinstance(value, str):
             return value
+        value = value.strip()
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in {'"', "'"}:
+            value = value[1:-1].strip()
         if value.startswith("postgres://"):
             value = value.replace("postgres://", "postgresql://", 1)
 
