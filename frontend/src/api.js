@@ -1,16 +1,36 @@
-const browserApiUrl = typeof window !== "undefined"
-  ? `${window.location.protocol}//${window.location.hostname}:8000/api/v1`
-  : "http://localhost:8000/api/v1";
-const API_URL = process.env.REACT_APP_API_URL || browserApiUrl;
+export function getBrowserApiUrl(location = typeof window !== "undefined" ? window.location : null) {
+  if (!location) return "http://localhost:8000/api/v1";
+
+  const isLocalDevelopment = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
+  return isLocalDevelopment
+    ? `${location.protocol}//${location.hostname}:8000/api/v1`
+    : "/api/v1";
+}
+
+const API_URL = (process.env.REACT_APP_API_URL || getBrowserApiUrl()).replace(/\/$/, "");
 
 async function request(path, options = {}) {
-  const response = await fetch(`${API_URL}${path}`, {
-    ...options,
-    headers: {
-      "Content-Type": "application/json",
-      ...(options.headers || {}),
-    },
-  });
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), 15000);
+
+  let response;
+  try {
+    response = await fetch(`${API_URL}${path}`, {
+      ...options,
+      signal: controller.signal,
+      headers: {
+        "Content-Type": "application/json",
+        ...(options.headers || {}),
+      },
+    });
+  } catch (error) {
+    if (error.name === "AbortError") {
+      throw new Error("O servidor demorou para responder. Verifique a conexão e tente novamente.");
+    }
+    throw new Error("Não foi possível conectar ao servidor. Verifique a conexão e tente novamente.");
+  } finally {
+    window.clearTimeout(timeout);
+  }
 
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
