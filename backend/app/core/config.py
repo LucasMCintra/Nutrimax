@@ -2,6 +2,10 @@ from functools import lru_cache
 
 from pydantic import AliasChoices, Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from sqlalchemy.engine import make_url
+
+
+_UNSUPPORTED_POSTGRES_QUERY_PARAMS = ("pgbouncer",)
 
 
 class Settings(BaseSettings):
@@ -42,8 +46,16 @@ class Settings(BaseSettings):
     def normalize_database_url(cls, value: str) -> str:
         if not isinstance(value, str):
             return value
+        value = value.strip()
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in {'"', "'"}:
+            value = value[1:-1].strip()
         if value.startswith("postgres://"):
-            return value.replace("postgres://", "postgresql://", 1)
+            value = value.replace("postgres://", "postgresql://", 1)
+
+        parsed = make_url(value)
+        if parsed.get_backend_name() in {"postgres", "postgresql"}:
+            parsed = parsed.difference_update_query(_UNSUPPORTED_POSTGRES_QUERY_PARAMS)
+            return parsed.render_as_string(hide_password=False)
         return value
 
     model_config = SettingsConfigDict(
