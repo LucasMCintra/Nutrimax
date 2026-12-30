@@ -1,0 +1,55 @@
+import pytest
+
+from app.core.config import Settings
+
+
+def test_settings_accepts_vercel_postgres_url(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv(
+        "POSTGRES_URL", "postgres://user:password@db.example.com:5432/nutrimax"
+    )
+
+    settings = Settings(_env_file=None)
+
+    assert (
+        str(settings.database_url)
+        == "postgresql://user:password@db.example.com:5432/nutrimax"
+    )
+
+
+def test_settings_accepts_vercel_prisma_postgres_url(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv(
+        "POSTGRES_PRISMA_URL",
+        "postgres://user:password@db.example.com:5432/nutrimax?pgbouncer=true",
+    )
+
+    settings = Settings(_env_file=None)
+
+    assert str(settings.database_url).endswith("/nutrimax?pgbouncer=true")
+
+
+def test_settings_accepts_vercel_non_pooling_url(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv(
+        "POSTGRES_URL_NON_POOLING",
+        "postgres://user:password@db.example.com:5432/nutrimax",
+    )
+
+    settings = Settings(_env_file=None)
+
+    assert str(settings.database_url).endswith("/nutrimax")
+
+
+def test_settings_prefers_database_url(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv(
+        "DATABASE_URL", "postgresql://user:password@db.example.com:5432/primary"
+    )
+    monkeypatch.setenv(
+        "POSTGRES_URL", "postgresql://user:password@db.example.com:5432/fallback"
+    )
+
+    settings = Settings(_env_file=None)
+
+    assert str(settings.database_url).endswith("/primary")
